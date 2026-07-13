@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>annotated-diff — PR Portfolio</title>
+<!--
+  NO NETWORK AT RUNTIME (done_when #7). The source component pulled three families
+  from fonts.googleapis.com on every load; they are now vendored under ./fonts/ and
+  declared with @font-face in style.css. There is not a single http(s):// URL in the
+  code the browser executes — index.html, style.css, app.js — so nothing here can
+  reach the network. (view.json carries the PR's own permalink as provenance; no code
+  reads that field, and app.js has no href/src sink to put it in.)
+-->
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<!--
+  ============================================================================
+  THE SHELL — region containers only. This file names the boxes (R0-R21 of
+  reference/UI-SPEC.md); app.js fills the ones marked [MOUNT] and binds the
+  controls marked [CONTROL]. Nothing here parses a diff or knows what a hunk is.
+
+  MOUNT POINTS (app.js owns .innerHTML)     CONTROLS (app.js owns .addEventListener)
+    #window-caption      R1                   #search              R2  input
+    #progress-caption    R1                   #repo-chips  (mount+delegate) R3
+    #pr-list             R4                   #flagged-toggle      R3  click
+    #pr-header           R5 R6 R7 R8          #btn-split           R9  click
+    #hunk-meter          R9                   #btn-unified         R9  click
+    #diff-body           R10-R17              .tabbar > button[data-tab]  R18 click
+    #panel-impact        R19
+    #panel-flags         R20
+    #panel-notes         R21
+
+  STATE HOOKS the CSS already reacts to (app.js only sets these; no inline styles):
+    <html data-density="comfortable|compact">   -> diff font size (R14/R15)
+    #app[data-mode="split"|"unified"]           -> which diff view is visible + toolbar
+    #right-rail[data-tab="impact"|"flags"|"notes"] -> which panel is visible + tab bar
+    button[data-tab][aria-selected="true"]      -> active tab styling
+    .chip[aria-pressed="true"]                  -> selected repo chip / flagged ON
+    .pr-card[aria-selected="true"]              -> selected PR card
+    .impact-card[data-selected="true"]          -> R19 selected ripple card (defect (c))
+    .copy-ref[data-copied="true"]               -> 1300 ms "copied" feedback
+  ============================================================================
+-->
+
+<div id="app" class="shell" data-mode="split">
+
+  <!-- ==================== R1 · App header (overview bar) ==================== -->
+  <header class="app-header" id="r1-app-header">
+    <div class="wordmark-group">
+      <span class="wordmark">PR Portfolio</span>
+      <span class="kicker">annotated review</span>
+    </div>
+    <span class="window-caption" id="window-caption"><!-- [MOUNT] view.window --></span>
+    <span class="spacer"></span>
+    <!-- R1 shape legend: static chrome, colors live in style.css -->
+    <div class="shape-legend">
+      <span class="legend-item"><i class="swatch seg-src"></i>src</span>
+      <span class="legend-item"><i class="swatch seg-tests"></i>tests</span>
+      <span class="legend-item"><i class="swatch seg-docs"></i>docs</span>
+      <span class="legend-item"><i class="swatch seg-bench"></i>bench</span>
+    </div>
+    <span class="progress-caption" id="progress-caption"><!-- [MOUNT] annotated_count/pr_count --></span>
+  </header>
+
+  <div class="body-row">
+
+    <!-- ==================== Left rail (R2 · R3 · R4) ==================== -->
+    <aside class="rail rail-left" id="left-rail">
+
+      <!-- R2 search + R3 repo chips / flagged filter -->
+      <div class="filters">
+        <input id="search" class="search-input" type="search" autocomplete="off"
+               placeholder="Filter title or summary…" aria-label="Filter title or summary">
+        <div class="chip-row">
+          <span id="repo-chips" class="chips"><!-- [MOUNT] one .chip per repo, plus "all" --></span>
+          <button id="flagged-toggle" class="chip chip-flagged" type="button" aria-pressed="false">flagged</button>
+        </div>
+      </div>
+
+      <!-- R4 PR cards (shape bars + note counts) -->
+      <div id="pr-list" class="pr-list"><!-- [MOUNT] one .pr-card per PR --></div>
+    </aside>
+
+    <!-- ==================== Main pane ==================== -->
+    <main class="main" id="main">
+
+      <!-- R5 identity · R6 title+summary · R7 stats/flags/intent toggle · R8 intent panel -->
+      <div id="pr-header" class="pr-header"><!-- [MOUNT] --></div>
+
+      <!-- R9 diff toolbar -->
+      <div class="diff-toolbar" id="diff-toolbar">
+        <div class="segmented" role="group" aria-label="Diff mode">
+          <button id="btn-split"   class="seg-btn" type="button" data-diffmode="split">Split</button>
+          <button id="btn-unified" class="seg-btn" type="button" data-diffmode="unified">Unified</button>
+        </div>
+        <span class="toolbar-hint">side-by-side pairs, same shape as your vimdiff walk</span>
+        <span class="spacer"></span>
+        <span class="hunk-meter" id="hunk-meter"><!-- [MOUNT] "N hunks · M files" --></span>
+      </div>
+
+      <!-- R10-R17 diff body -->
+      <div id="diff-body" class="diff-body"><!-- [MOUNT] one .file-section per file --></div>
+    </main>
+
+    <!-- ==================== Right rail (R18-R21) ==================== -->
+    <aside class="rail rail-right" id="right-rail" data-tab="impact">
+
+      <!-- R18 tab bar -->
+      <div class="tabbar" role="tablist">
+        <button class="tab" type="button" id="tab-impact" data-tab="impact" role="tab"
+                aria-selected="true"  aria-controls="panel-impact">Impact</button>
+        <button class="tab" type="button" id="tab-flags"  data-tab="flags"  role="tab"
+                aria-selected="false" aria-controls="panel-flags">Flags</button>
+        <button class="tab" type="button" id="tab-notes"  data-tab="notes"  role="tab"
+                aria-selected="false" aria-controls="panel-notes">Notes <span class="tab-badge" id="notes-badge"></span></button>
+      </div>
+
+      <!-- Panel visibility is PURE CSS off #right-rail[data-tab] — do not set the
+           `hidden` attribute here, it would out-rank the toggle. -->
+      <div class="panel-body">
+        <!-- R19 Impact: ripple cards + SVG structure graph (defect (a)) + rels list -->
+        <section id="panel-impact" class="panel" role="tabpanel" aria-labelledby="tab-impact"><!-- [MOUNT] --></section>
+        <!-- R20 Flags -->
+        <section id="panel-flags"  class="panel" role="tabpanel" aria-labelledby="tab-flags"><!-- [MOUNT] --></section>
+        <!-- R21 Notes: composer + thread -->
+        <section id="panel-notes"  class="panel" role="tabpanel" aria-labelledby="tab-notes"><!-- [MOUNT] --></section>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

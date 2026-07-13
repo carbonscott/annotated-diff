@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "pr_id": "psdata-23",
+  "repo": "psdata",
+  "owner": "carbonscott",
+  "number": 23,
+  "title": "fix(perf-01): actually coalesce the batch read (real syscall reduction, byte-exact)",
+  "intent_file": "intent.md",
+  "state": "merged",
+  "author": "carbonscott",
+  "head_sha": "7fa833c5b646c7cc961c8202d28a30671e5bee1e",
+  "base_sha": "e6372b1e58eaf852d804498dbfdfbd4bd6ce4ec4",
+  "stats": {
+    "additions": 521,
+    "deletions": 27,
+    "files": 4
+  },
+  "shape": {
+    "src": 19,
+    "tests": 81,
+    "docs": 0,
+    "bench": 0
+  },
+  "skeleton_sha": "sha256:1e1f8b30026fa830",
+  "files": [
+    {
+      "path": "run_tests.sh",
+      "old_path": null,
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "hunk_count": 1,
+      "hunks": [
+        {
+          "id": "h1",
+          "ref": "psdata-23/run_tests.sh#h1",
+          "header": "@@ -71,6 +71,7 @@ if [[ ${#TESTS[@]} -eq 0 && \"${PSDATA_NO_DEFAULT_TESTS:-}\" != \"1\" ]]; then",
+          "o": 71,
+          "o_lines": 6,
+          "n": 71,
+          "n_lines": 7,
+          "additions": 1,
+          "deletions": 0,
+          "body_sha": "sha256:960f8ab70c70b705",
+          "body_offset": 202,
+          "body_len": 312
+        }
+      ]
+    },
+    {
+      "path": "src/psdata/index.py",
+      "old_path": null,
+      "status": "modified",
+      "additions": 101,
+      "deletions": 5,
+      "hunk_count": 2,
+      "hunks": [
+        {
+          "id": "h1",
+          "ref": "psdata-23/src/psdata/index.py#h1",
+          "header": "@@ -952,6 +952,72 @@ def _assemble_stream_dgram(self, stream, chunk_path, offset, size, raw, ts,",
+          "o": 952,
+          "o_lines": 6,
+          "n": 952,
+          "n_lines": 72,
+          "additions": 66,
+          "deletions": 0,
+          "body_sha": "sha256:45bff103b8e0c8a4",
+          "body_offset": 748,
+          "body_len": 3955
+        },
+        {
+          "id": "h2",
+          "ref": "psdata-23/src/psdata/index.py#h2",
+          "header": "@@ -1081,11 +1147,41 @@ def read_events(self, ks, *, max_bytes=DEFAULT_READ_MEM_LIMIT):",
+          "o": 1081,
+          "o_lines": 11,
+          "n": 1147,
+          "n_lines": 41,
+          "additions": 35,
+          "deletions": 5,
+          "body_sha": "sha256:ade8e6b6f28dfc47",
+          "body_offset": 4791,
+          "body_len": 2707
+        }
+      ]
+    },
+    {
+      "path": "tests/test_batch_us009.py",
+      "old_path": null,
+      "status": "modified",
+      "additions": 70,
+      "deletions": 22,
+      "hunk_count": 5,
+      "hunks": [
+        {
+          "id": "h1",
+          "ref": "psdata-23/tests/test_batch_us009.py#h1",
+          "header": "@@ -18,9 +18,11 @@",
+          "o": 18,
+          "o_lines": 9,
+          "n": 18,
+          "n_lines": 11,
+          "additions": 5,
+          "deletions": 3,
+          "body_sha": "sha256:7c23a7619960297c",
+          "body_offset": 7678,
+          "body_len": 811
+        },
+        {
+          "id": "h2",
+          "ref": "psdata-23/tests/test_batch_us009.py#h2",
+          "header": "@@ -226,9 +228,11 @@ def test_read_stack_matches_per_event():",
+          "o": 226,
+          "o_lines": 9,
+          "n": 228,
+          "n_lines": 11,
+          "additions": 5,
+          "deletions": 3,
+          "body_sha": "sha256:72789d186561c416",
+          "body_offset": 8551,
+          "body_len": 830
+        },
+        {
+          "id": "h3",
+          "ref": "psdata-23/tests/test_batch_us009.py#h3",
+          "header": "@@ -254,12 +258,12 @@ def test_batch_coalesces_pread_no_scan():",
+          "o": 254,
+          "o_lines": 12,
+          "n": 258,
+          "n_lines": 12,
+          "additions": 2,
+          "deletions": 2,
+          "body_sha": "sha256:be642df01425367b",
+          "body_offset": 9445,
+          "body_len": 411
+        },
+        {
+          "id": "h4",
+          "ref": "psdata-23/tests/test_batch_us009.py#h4",
+          "header": "@@ -274,11 +278,61 @@ def spy_open(path, *a, **kw):",
+          "o": 274,
+          "o_lines": 11,
+          "n": 278,
+          "n_lines": 61,
+          "additions": 55,
+          "deletions": 5,
+          "body_sha": "sha256:415ba6d50bb6eb33",
+          "body_offset": 9908,
+          "body_len": 3963
+        },
+        {
+          "id": "h5",
+          "ref": "psdata-23/tests/test_batch_us009.py#h5",
+          "header": "@@ -287,16 +341,10 @@ def spy_open(path, *a, **kw):",
+          "o": 287,
+          "o_lines": 16,
+          "n": 341,
+          "n_lines": 10,
+          "additions": 3,
+          "deletions": 9,
+          "body_sha": "sha256:d148cc7ccbb133e8",
+          "body_offset": 13923,
+          "body_len": 977
+        }
+      ]
+    },
+    {
+      "path": "tests/test_perf01_coalesced_reads.py",
+      "old_path": null,
+      "status": "added",
+      "additions": 349,
+      "deletions": 0,
+      "hunk_count": 1,
+      "hunks": [
+        {
+          "id": "h1",
+          "ref": "psdata-23/tests/test_perf01_coalesced_reads.py#h1",
+          "header": "@@ -0,0 +1,349 @@",
+          "o": 0,
+          "o_lines": 0,
+          "n": 1,
+          "n_lines": 349,
+          "additions": 349,
+          "deletions": 0,
+          "body_sha": "sha256:75bcbfc6f804dcf2",
+          "body_offset": 15108,
+          "body_len": 15750
+        }
+      ]
+    }
+  ],
+  "annotation_slots": {
+    "summary": 1,
+    "flags": "1..6",
+    "file_summaries": 4,
+    "hunk_notes": 9,
+    "impacts": "0..N",
+    "graph_nodes": ">=4"
+  }
+}

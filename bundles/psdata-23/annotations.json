@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "pr_id": "psdata-23",
+  "skeleton_sha": "sha256:1e1f8b30026fa830",
+  "generated_at": "2026-07-13T00:00:00Z",
+  "generator": "claude-code",
+
+  "summary": "Makes the already-shipped \"coalesced batch read\" actually coalesce: within one chunk file RunIndex.read_events now merges near-adjacent dgram reads into a single os.pread over the covering span and slices the buffer back per dgram, and the acceptance test that had pinned the old one-pread-per-(event, stream) count is rewritten to assert the coalescing contract instead.",
+
+  "flags": [
+    {
+      "kind": "risk",
+      "label": "read_events is the single batch funnel",
+      "note": "The change lands in one method, but read_stack (index.py:1269) and iter_events (index.py:1327) both call read_events, and iter_stack goes through read_stack. So every batch surface in the library takes the new merge path without a line changing in any of them. The blast radius is the whole batch read API, not just read_events."
+    },
+    {
+      "kind": "risk",
+      "label": "assembly now gets a memoryview",
+      "note": "The old path handed _assemble_stream_dgram the bytes object os.pread returned. The new path hands it view[local:local+size], a memoryview over the merged span. Objectively this changes the type crossing an internal call boundary that read_event_at still crosses with bytes, so that method now has two caller-supplied buffer types. It works because assembly's first act is bytearray(raw), and that copy is also what makes the 'peak transient O(span)' claim in the comment true."
+    },
+    {
+      "kind": "risk",
+      "label": "span computed twice, by two rules",
+      "note": "_coalesce_reads tracks the group end as a running max (new_end = off + size if off + size > g_end else g_end), while read_events recomputes the span from group[-1] alone: (last_off + last_size) - start. The two agree only while a chunk's dgram ranges are disjoint and strictly ascending, which is stated as a precondition in the docstring and is not asserted anywhere. If a contained or overlapping range ever reached this list, the pread would be short of the group's true end and the slice for an earlier dgram would run past the buffer."
+    },
+    {
+      "kind": "under",
+      "label": "the coalescing ratio is not pinned",
+      "note": "The PR body states the headline number (8 contiguous events x 5 streams coalesce to 5 syscalls, 8x fewer), but every merge assertion added here is a strict inequality against K*S: test_perf01 asserts batch_syscalls < 40, and test_batch_us009 asserts len(preads) < expected_n. 39 of 40 preads would pass both. The per-span coverage checks constrain WHAT is read, not HOW FEW reads it takes. Note the asymmetry: the non-merge case (test_wide_gap_is_not_over_merged) does pin an exact count, == 2."
+    },
+    {
+      "kind": "ok",
+      "label": "byte-exactness is checked three ways",
+      "note": "The new test captures the exact bytes assembly is handed and compares them, per (k, stream), against read_event_at's serial bytes AND against the on-disk ground truth it wrote itself; the gap filler is a distinct 0xEE run that must appear in no returned dgram; and the spy counts os.preadv as well as os.pread, so a future readv-based rewrite could not silently drop off the syscall count."
+    }
+  ],
+
+  "files": [
+    {
+      "path": "run_tests.sh",
+      "summary": "One line: the new test file is added to the runner's default TESTS array, immediately after test_batch_us009.py. This is the smallest hunk in the PR and the only edit outside src/ and tests/, and it is load-bearing in both directions - it is what makes the 349-line proof run in CI, and the repo has a test that fails if it is missing.",
+      "hunks": [
+        {
+          "id": "h1",
+          "note": "Adds \"$REPO/tests/test_perf01_coalesced_reads.py\" to the default TESTS array, slotted next to the batch test it complements. Nothing else in the runner changes: no new flag, no ordering constraint, no env var.",
+          "impacts": [
+            {
+              "id": "i1",
+              "target": "tests/test_runner_hygiene_hyg03.py",
+              "note": "HYG-03 pins the runner's default TESTS list and the set of tests/test_*.py files on disk to agree BOTH ways - an on-disk test that is not registered never runs, and a registered entry with no file on disk is named. So adding tests/test_perf01_coalesced_reads.py to the tree WITHOUT this line would not have produced a quiet gap in coverage; it would have turned test_runner_hygiene_hyg03 red. The failing test would have been the hygiene test, not the new one."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/psdata/index.py",
+      "summary": "The entire behavioural change of the PR, in two hunks and 101 added lines: a pure grouping helper plus two tunables (h1), and the read_events loop rewritten from one pread per (event, stream) to one pread per merged group with a memoryview slice per dgram (h2). Everything else in the file - read_event_at, _assemble_stream_dgram, _bd_fd, _check_read_budget - is untouched, which is what keeps the serial path usable as the byte-exactness oracle.",
+      "hunks": [
+        {
+          "id": "h1",
+          "note": "Adds two class constants - _COALESCE_MAX_GAP = 1 << 16 (64 KiB of bridgeable hole) and _COALESCE_MAX_SPAN = 128 * 1024**2 (128 MiB cap on one merged buffer) - and the _coalesce_reads classmethod. The helper is a generator over the ascending (offset, size, k, stream) tuples of ONE chunk file: it appends a read to the current group iff the gap from the group's running end is in [0, MAX_GAP] AND the resulting span stays within MAX_SPAN, otherwise it flushes the group and starts a new one; a lone dgram larger than the span cap therefore forms its own single-read group and is still read whole. It does no I/O, allocates nothing but the group lists, and never reorders its input - all the sorting is the caller's.",
+          "impacts": [
+            {
+              "id": "i2",
+              "target": "tests/test_perf01_coalesced_reads.py",
+              "note": "These two constants are not private tunables: the new test imports psdata.index and reads IX.RunIndex._COALESCE_MAX_GAP directly to size both its bridgeable gap (GAP = 4096, asserted <= the cap) and its un-bridgeable hole (4x the cap). So retuning _COALESCE_MAX_GAP silently changes what test 2 and test 3 of that file actually prove, rather than breaking them."
+            }
+          ]
+        },
+        {
+          "id": "h2",
+          "note": "The read loop itself. The old body - sorted(reads) then one os.pread per (offset, size, k, stream), straight into _assemble_stream_dgram - is replaced by: sort once, iterate _coalesce_reads groups, compute the covering span from group[0] and group[-1], issue ONE os.pread over it, wrap the result in a memoryview, and hand each dgram the slice view[offset - start : offset - start + size]. Three things are new rather than moved: a RuntimeError on a short read of the merged span (whose message reports the span, not the dgram, despite the comment above it saying it surfaces the failure per dgram); an explicit view.release() + del merged after each group; and the fact that assembly is now fed a memoryview. Kept from the old path: the per-chunk sort, the lazy fd reuse via _bd_fd, and services[k] assignment order.",
+          "impacts": [
+            {
+              "id": "i3",
+              "target": "RunIndex._assemble_stream_dgram (index.py, not modified by this PR)",
+              "note": "It is now called with a memoryview slice of the merged buffer instead of the bytes object os.pread returned - from read_events only; read_event_at still passes bytes. It survives the type change because its first statement is buf = bytearray(raw), a copy, and its own len(raw) != size short-read guard works on a memoryview too. That copy is load-bearing twice over: it is why the merged span can be released after each group (peak transient O(span), as the comment claims), and it is why a retained slice cannot pin a 128 MiB buffer behind a 1 KiB dgram. Its guard is also now unreachable on the batch path - the new span-level check fires first on a truncated file."
+            },
+            {
+              "id": "i4",
+              "target": "RunIndex.read_stack / RunIndex.iter_events (index.py, not modified by this PR)",
+              "note": "Neither is touched, and both change behaviour: read_stack calls read_events(ks, max_bytes=None) at index.py:1269 and iter_events calls it at index.py:1327, so both inherit the merge for free. That is exactly the claim the PR body makes ('MEM-01's guard/generators preserved') and exactly what test 4 of the new file (test_coalescing_applies_through_iter_events) is there to check - it drives iter_events, not read_events."
+            },
+            {
+              "id": "i5",
+              "target": "tests/test_index_us003.py",
+              "note": "Its random-read contract - one pread per contributing stream, never a scan - is about read_event_at, which this PR does not touch. The PR body calls this out explicitly ('the pread-count assertion lives in test_batch_us009.py, NOT test_index_us003, which reads a single event'). So of the two pread-counting tests in the repo, exactly one had to change, and this is the one that did not."
+            },
+            {
+              "id": "i6",
+              "target": "tests/test_mem01_bounded_read.py",
+              "note": "MEM-01's guard (_check_read_budget) bounds the MATERIALIZED event bytes and computes its estimate from the index with no I/O, so it neither sees nor counts the merged pread buffer this hunk introduces. That buffer is a new transient on top of MEM-01's bound, capped only by _COALESCE_MAX_SPAN - which is why the PR body phrases the memory claim as 'on top of MEM-01's bound'. The MEM-01 tests keep passing because they exercise the refusal path, not peak RSS."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tests/test_batch_us009.py",
+      "summary": "The acceptance test is converted from asserting the bug to asserting the fix. Its old contract - exactly K*S preads, and the (offset, size) pairs equal to the indexed pairs - is precisely the no-coalescing behaviour PERF-01 removes, so it had to change; the replacement is a strict inequality on the count PLUS a real coverage contract (every indexed dgram covered by exactly one issued span, spans disjoint and ascending per chunk file, no stray span). +70/-22 over 5 hunks, two of which are only docstrings.",
+      "hunks": [
+        {
+          "id": "h1",
+          "note": "Module docstring. The third bullet of the file's stated contract is rewritten from 'a coalesced batch must issue exactly sum-over-ks-of-contributing-streams preads' to 'STRICTLY FEWER ... while every indexed dgram is still covered by exactly one issued span'. Prose only, but it is the sentence the deleted assertion in h4 implemented, so it is the contract change written down.",
+          "impacts": []
+        },
+        {
+          "id": "h2",
+          "note": "The same restatement inside test_batch_coalesces_pread_no_scan's own docstring. Keeps the two claims that survive unchanged (no extra scan, each chunk file opened at most once via lazy _bd_fd reuse) and swaps the count claim for the coalescing one. The test's NAME already said 'coalesces'; this is the docstring catching up with it.",
+          "impacts": []
+        },
+        {
+          "id": "h3",
+          "note": "Widens the pread spy's record from (off, n) to (fd, off, n), with the comment '(fd, off, n) in call order'. Small but necessary: offsets restart at 0 in every chunk file, so an issued span is only comparable with other spans on the SAME fd, and the per-fd grouping the new assertions in h4 do cannot exist without the fd on each record. Net +2/-2.",
+          "impacts": []
+        },
+        {
+          "id": "h4",
+          "note": "The substance. Deletes the two assertions that encoded the bug - len(preads) == expected_n and sorted(preads) == sorted(expected_pairs) - and preserves them verbatim inside a comment block that says why. In their place: (a) len(preads) < expected_n, justified in the comment by events 0 and 1 being adjacent so their per-stream dgrams are contiguous on disk; and (b) per chunk file, the issued spans must be ascending in call order, pairwise disjoint, cover every indexed dgram range with exactly ONE span, and contain no span that covers no requested dgram. The fd-to-path map needed for (b) is taken from ridx._bd_fds. +55/-5.",
+          "impacts": [
+            {
+              "id": "i7",
+              "target": "src/psdata/index.py",
+              "note": "The new coverage assertions read ridx._bd_fds - a private attribute of RunIndex (initialised at index.py:514, populated by _bd_fd, iterated by close()) - and depend on its exact shape, {chunk_path: fd}, to invert it into fd -> path. It is also load-bearing that the fds are still open when the assertions run, since the test maps by fd number and the OS reuses fd numbers after close. A rename or a re-key of that cache would break this test, and the coupling is to a private field of the very module under test."
+            }
+          ]
+        },
+        {
+          "id": "h5",
+          "note": "Removes the old single-chunk ascending-offset check (it only ran when len(expected_chunk_paths) == 1 and is now subsumed by the stronger per-fd ordering assertion in h4) and rewrites the closing print to report the coalescing ratio - serial K*S in, len(preads) out - instead of claiming the count equals the sum of contributing streams. Net +3/-9, and it is the only hunk in the PR that deletes more than it adds.",
+          "impacts": []
+        }
+      ]
+    },
+    {
+      "path": "tests/test_perf01_coalesced_reads.py",
+      "summary": "New file, 349 lines - two thirds of the PR - and the pre-fix/post-fix discriminator. It is deliberately self-contained: stdlib + numpy, no psana and no SLAC data, building RunIndex's data structures directly over real temp files and stubbing only the per-dgram assembly step, so it can count syscalls and compare bytes on any machine. It never mentions the merge internals; it drives read_events / read_event_at / iter_events only.",
+      "hunks": [
+        {
+          "id": "h1",
+          "note": "The whole file. _write_stream_file lays out k_count fixed-size random dgrams per stream at stride size+gap, filling the gaps with 0xEE - filler that appears in no dgram, so a merged read that leaked gap bytes into a returned dgram would be caught by content, not just by length. _build_reader constructs a RunIndex over those files and swaps _assemble_stream_dgram for a capturing stub that records the exact bytes it is handed per (k, stream). _SyscallSpy counts os.pread AND os.preadv. Four tests: (1) 8 contiguous events x 5 streams - the batch's syscall count must be strictly under the serial K*S=40, which the spy first anchors by measuring the serial path itself, and every captured dgram must equal both the serial bytes and the on-disk ground truth; (2) a 4 KiB gap (under _COALESCE_MAX_GAP) still merges and the 0xEE filler reaches no dgram; (3) a hole of 4x _COALESCE_MAX_GAP is NOT bridged - exactly 2 preads, the one exact count in the file; (4) iter_events inherits the coalescing. main() runs all four, so the file works as a script as well as a suite entry.",
+          "impacts": [
+            {
+              "id": "i8",
+              "target": "src/psdata/stream.py",
+              "note": "The stub assembler returns ST.SERVICE_L1ACCEPT from psdata.stream and the test lets the real RunIndex build psdata.stream.Event objects around it, so the file is coupled to that constant and to Event's constructor arity even though it never parses an xtc2 dgram. Those are the only two things it needs from the streaming layer - which is what lets it claim 'no psana required' while still driving the real read path end to end."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+
+  "graph": {
+    "nodes": [
+      { "id": "index", "label": "index.py", "group": "changed", "path": "src/psdata/index.py" },
+      { "id": "runner", "label": "run_tests.sh", "group": "changed", "path": "run_tests.sh" },
+      { "id": "batch", "label": "test_batch_us009", "group": "tests", "path": "tests/test_batch_us009.py" },
+      { "id": "perf01", "label": "test_perf01_coalesced_reads", "group": "tests", "path": "tests/test_perf01_coalesced_reads.py" },
+      { "id": "readstack", "label": "read_stack / iter_events", "group": "downstream" },
+      { "id": "assemble", "label": "_assemble_stream_dgram", "group": "uses" },
+      { "id": "stream", "label": "psdata/stream.py", "group": "uses" },
+      { "id": "mem01", "label": "test_mem01_bounded_read", "group": "tests" },
+      { "id": "us003", "label": "test_index_us003", "group": "tests" },
+      { "id": "hyg03", "label": "test_runner_hygiene_hyg03", "group": "tests" }
+    ],
+    "rels": [
+      { "from": "readstack", "to": "index", "label": "call read_events", "dashed": false },
+      { "from": "index", "to": "assemble", "label": "hands a memoryview slice", "dashed": false },
+      { "from": "perf01", "to": "index", "label": "proves the merge", "dashed": false },
+      { "from": "batch", "to": "index", "label": "covers (contract rewritten)", "dashed": false },
+      { "from": "runner", "to": "perf01", "label": "registers in default suite", "dashed": false },
+      { "from": "hyg03", "to": "runner", "label": "pins TESTS == tests/ on disk", "dashed": true },
+      { "from": "mem01", "to": "readstack", "label": "bounds materialized bytes", "dashed": true },
+      { "from": "us003", "to": "assemble", "label": "serial path unchanged", "dashed": true },
+      { "from": "perf01", "to": "stream", "label": "stubs assembly, uses SERVICE_L1ACCEPT", "dashed": true }
+    ]
+  }
+}

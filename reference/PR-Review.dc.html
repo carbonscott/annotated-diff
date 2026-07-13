@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%}
+  *{box-sizing:border-box}
+  body{background:#e9e2d6;color:#33302b;font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:oklch(0.5 0.09 250);text-decoration:none}
+  a:hover{color:oklch(0.44 0.11 250)}
+  button{font:inherit;color:inherit}
+  input,textarea{font:inherit}
+  ::-webkit-scrollbar{width:11px;height:11px}
+  ::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.14);border-radius:7px;border:3px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,0.24);background-clip:content-box}
+</style>
+</helmet>
+
+<div style="height:100vh;display:flex;flex-direction:column;background:#e9e2d6">
+
+  <header style="flex:none;display:flex;align-items:center;gap:18px;padding:11px 22px;border-bottom:1px solid rgba(0,0,0,0.1);background:#f4efe6">
+    <div style="display:flex;align-items:baseline;gap:9px">
+      <span style="font-family:'Newsreader',serif;font-size:20px;font-weight:500;letter-spacing:-0.01em;color:#2c2925">PR Portfolio</span>
+      <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#9a9488">annotated review</span>
+    </div>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#8a857c">{{ overview.window }}</span>
+    <div style="flex:1"></div>
+    <div style="display:flex;align-items:center;gap:14px;font-size:11px;color:#8a857c">
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:5px;border-radius:2px;background:oklch(0.5 0.03 60);display:inline-block"></span>src</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:5px;border-radius:2px;background:oklch(0.66 0.08 150);display:inline-block"></span>tests</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:5px;border-radius:2px;background:oklch(0.72 0.08 78);display:inline-block"></span>docs</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:5px;border-radius:2px;background:oklch(0.63 0.08 250);display:inline-block"></span>bench</span>
+    </div>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#6b665e;padding-left:14px;border-left:1px solid rgba(0,0,0,0.12)">{{ overview.progress }}</span>
+  </header>
+
+  <div style="flex:1;display:flex;min-height:0">
+
+    <aside style="flex:none;width:334px;display:flex;flex-direction:column;border-right:1px solid rgba(0,0,0,0.1);background:#efe8dc;min-height:0">
+      <div style="flex:none;padding:12px 13px 11px;display:flex;flex-direction:column;gap:9px;border-bottom:1px solid rgba(0,0,0,0.08)">
+        <input placeholder="Filter title or summary…" value="{{ filters.search }}" onInput="{{ onSearch }}" style="width:100%;padding:7px 10px;border:1px solid rgba(0,0,0,0.14);border-radius:7px;background:#faf7f0;font-size:12.5px;color:#33302b;outline:none">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center" data-comment-anchor="67036e9221-div">
+          <sc-for list="{{ filters.repos }}" as="chip" hint-placeholder-count="4">
+            <button onClick="{{ chip.onClick }}" style="padding:3px 9px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid {{ chip.border }};background:{{ chip.bg }};color:{{ chip.color }}">{{ chip.label }}</button>
+          </sc-for>
+          <button onClick="{{ onToggleFlagged }}" style="padding:3px 9px;border-radius:20px;font-size:11px;cursor:pointer;margin-left:auto;border:1px solid {{ filters.flaggedBorder }};background:{{ filters.flaggedBg }};color:{{ filters.flaggedColor }}">flagged</button>
+        </div>
+      </div>
+      <div style="flex:1;overflow:auto;padding:9px 9px 40px">
+        <sc-for list="{{ prsList }}" as="pr" hint-placeholder-count="6">
+          <button onClick="{{ pr.onClick }}" style="display:block;width:100%;text-align:left;padding:10px 11px;margin-bottom:6px;border-radius:9px;cursor:pointer;background:{{ pr.bg }};border:1px solid {{ pr.border }};box-shadow:{{ pr.shadow }}">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;color:{{ pr.repoColor }};background:{{ pr.repoBg }};padding:1px 6px;border-radius:4px">{{ pr.repo }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9a9488">#{{ pr.number }}</span>
+              <span style="font-size:10px;color:{{ pr.stateColor }}">{{ pr.state }}</span>
+              <span style="flex:1"></span>
+              <sc-if value="{{ pr.hasFlag }}" hint-placeholder-val="{{ true }}"><span title="{{ pr.flagLabel }}" style="width:7px;height:7px;border-radius:50%;background:{{ pr.flagColor }};display:inline-block"></span></sc-if>
+            </div>
+            <div style="font-size:13px;font-weight:500;line-height:1.3;margin-bottom:3px;color:#2c2925">{{ pr.title }}</div>
+            <div style="font-family:'Newsreader',serif;font-size:12.5px;font-style:italic;line-height:1.4;color:#7d786f;margin-bottom:9px">{{ pr.summary }}</div>
+            <div style="display:flex;align-items:center;gap:9px">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:oklch(0.5 0.1 150)">+{{ pr.adds }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:oklch(0.52 0.11 28)">−{{ pr.dels }}</span>
+              <span style="font-size:10.5px;color:#a8a294">{{ pr.files }}f</span>
+              <span style="flex:1"></span>
+              <span style="display:flex;width:66px;height:5px;border-radius:3px;overflow:hidden;background:rgba(0,0,0,0.07)">
+                <sc-for list="{{ pr.shapeSegs }}" as="seg" hint-placeholder-count="2"><span style="width:{{ seg.w }};background:{{ seg.color }}"></span></sc-for>
+              </span>
+              <sc-if value="{{ pr.commentCount }}" hint-placeholder-val="{{ 0 }}"><span style="font-size:10px;color:#8a857c;font-family:'IBM Plex Mono',monospace">{{ pr.commentCount }}✎</span></sc-if>
+            </div>
+          </button>
+        </sc-for>
+      </div>
+    </aside>
+
+    <main style="flex:1;display:flex;flex-direction:column;min-width:0;background:#faf6ee">
+      <div style="flex:none;padding:16px 26px 13px;border-bottom:1px solid rgba(0,0,0,0.08)">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:500;color:{{ sel.repoColor }};background:{{ sel.repoBg }};padding:2px 7px;border-radius:4px">{{ sel.repo }}</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#9a9488">#{{ sel.number }}</span>
+          <span style="font-size:11px;padding:1px 8px;border-radius:20px;background:{{ sel.stateBg }};color:{{ sel.stateColor }}">{{ sel.state }}</span>
+          <span style="font-size:11.5px;color:#a8a294;font-family:'IBM Plex Mono',monospace">{{ sel.author }}</span>
+          <span style="flex:1"></span>
+          <button onClick="{{ sel.onNote }}" style="padding:4px 11px;border-radius:7px;font-size:11.5px;cursor:pointer;border:1px solid rgba(0,0,0,0.16);background:#f4efe6;color:#5f5a51">＋ Note on PR</button>
+        </div>
+        <h1 style="font-family:'Newsreader',serif;font-weight:500;font-size:24px;line-height:1.18;margin:0 0 9px;letter-spacing:-0.012em;color:#25221e">{{ sel.title }}</h1>
+        <p style="font-family:'Newsreader',serif;font-size:15.5px;line-height:1.5;color:#59544b;margin:0 0 13px;max-width:74ch">{{ sel.summary }}</p>
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:oklch(0.5 0.1 150)">+{{ sel.adds }}</span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:oklch(0.52 0.11 28)">−{{ sel.dels }}</span>
+            <span style="font-size:12px;color:#a8a294">{{ sel.files }} files</span>
+          </div>
+          <span style="display:flex;width:150px;height:7px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,0.07)">
+            <sc-for list="{{ sel.shapeSegs }}" as="seg" hint-placeholder-count="3"><span title="{{ seg.title }}" style="width:{{ seg.w }};background:{{ seg.color }}"></span></sc-for>
+          </span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <sc-for list="{{ sel.flags }}" as="f" hint-placeholder-count="2">
+              <span title="{{ f.note }}" style="display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 9px;border-radius:20px;background:{{ f.bg }};color:{{ f.color }};border:1px solid {{ f.border }}"><span style="width:6px;height:6px;border-radius:50%;background:{{ f.dot }}"></span>{{ f.label }}</span>
+            </sc-for>
+          </div>
+          <span style="flex:1"></span>
+          <button onClick="{{ sel.onToggleIntent }}" style="font-size:11.5px;color:#8a857c;background:none;border:none;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(0,0,0,0.2)">{{ sel.intentToggleLabel }}</button>
+        </div>
+        <sc-if value="{{ sel.showIntent }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:12px;padding:12px 15px;border:1px solid rgba(0,0,0,0.1);border-radius:8px;background:#f2ede4">
+            <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:#a8a294;margin-bottom:7px">Intent · PR body verbatim</div>
+            <pre style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.55;color:#4a463f;white-space:pre-wrap;word-break:break-word">{{ sel.intent }}</pre>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="flex:none;display:flex;align-items:center;gap:11px;padding:8px 26px;border-bottom:1px solid rgba(0,0,0,0.06);background:#f4efe6">
+        <div style="display:flex;border:1px solid rgba(0,0,0,0.14);border-radius:7px;overflow:hidden">
+          <button onClick="{{ onSplit }}" style="padding:4px 13px;font-size:11.5px;cursor:pointer;border:none;background:{{ diff.splitBg }};color:{{ diff.splitColor }}">Split</button>
+          <button onClick="{{ onUnified }}" style="padding:4px 13px;font-size:11.5px;cursor:pointer;border:none;border-left:1px solid rgba(0,0,0,0.14);background:{{ diff.unifiedBg }};color:{{ diff.unifiedColor }}">Unified</button>
+        </div>
+        <span style="font-size:11px;color:#a8a294">side-by-side pairs, same shape as your vimdiff walk</span>
+        <span style="flex:1"></span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#a8a294">{{ diff.hunkCount }} hunks · {{ sel.files }} files</span>
+      </div>
+
+      <div style="flex:1;overflow:auto;padding:16px 26px 80px">
+        <sc-for list="{{ files }}" as="file" hint-placeholder-count="3">
+          <section style="margin-bottom:26px">
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:2px">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:500;color:#33302b">{{ file.path }}</span>
+              <span style="font-size:10px;padding:1px 7px;border-radius:4px;background:{{ file.statusBg }};color:{{ file.statusColor }}">{{ file.status }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:oklch(0.5 0.1 150)">+{{ file.adds }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:oklch(0.52 0.11 28)">−{{ file.dels }}</span>
+              <span style="flex:1"></span>
+              <button onClick="{{ file.onCopyRef }}" title="Copy this file's reference for Claude Code" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8a857c;background:#f4efe6;border:1px solid rgba(0,0,0,0.13);border-radius:6px;padding:2px 8px;cursor:pointer">{{ file.refLabel }}</button>
+              <button onClick="{{ file.onNote }}" style="font-size:10.5px;color:#a8a294;background:none;border:1px solid rgba(0,0,0,0.12);border-radius:6px;padding:2px 8px;cursor:pointer">＋ note</button>
+            </div>
+            <p style="font-family:'Newsreader',serif;font-size:13.5px;font-style:italic;line-height:1.45;color:#6f6a61;margin:0 0 11px;max-width:76ch">{{ file.summary }}</p>
+            <sc-for list="{{ file.comments }}" as="c" hint-placeholder-count="0">
+              <div style="margin:0 0 9px;padding:8px 11px;border-left:3px solid oklch(0.7 0.09 78);background:oklch(0.965 0.02 78);border-radius:0 7px 7px 0">
+                <div style="font-size:9px;letter-spacing:0.07em;text-transform:uppercase;color:#b09a5e;margin-bottom:3px">your note · file</div>
+                <div style="font-family:'Newsreader',serif;font-size:13px;line-height:1.45;color:#4a463f">{{ c.text }}</div>
+              </div>
+            </sc-for>
+
+            <sc-for list="{{ file.hunks }}" as="hunk" hint-placeholder-count="1">
+              <div style="margin-bottom:14px;border:1px solid rgba(0,0,0,0.09);border-radius:9px;overflow:hidden;background:#fffdf8">
+                <div style="display:flex;align-items:center;gap:9px;padding:6px 12px;background:#f2ede4;border-bottom:1px solid rgba(0,0,0,0.07)">
+                  <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#a08e6a">{{ hunk.header }}</span>
+                  <span style="flex:1"></span>
+                  <button onClick="{{ hunk.onCopyRef }}" title="Copy this hunk's reference for Claude Code" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8a857c;background:#faf6ee;border:1px solid rgba(0,0,0,0.13);border-radius:5px;padding:1px 7px;cursor:pointer">{{ hunk.refLabel }}</button>
+                  <button onClick="{{ hunk.onNote }}" style="font-size:10px;color:#a8a294;background:none;border:none;cursor:pointer">＋ note</button>
+                </div>
+                <sc-if value="{{ hunk.note }}" hint-placeholder-val="{{ true }}">
+                  <div style="padding:10px 13px 4px;border-bottom:1px solid rgba(0,0,0,0.05)" data-comment-anchor="652badc835-div">
+                    <div style="font-family:'Newsreader',serif;font-size:13.5px;line-height:1.5;color:#4f4a42;border-left:3px solid oklch(0.62 0.09 250);padding-left:11px">{{ hunk.note }}</div>
+                    <div style="margin:9px 0 3px 11px;display:flex;gap:7px;flex-wrap:wrap">
+                      <sc-for list="{{ hunk.impacts }}" as="imp" hint-placeholder-count="0">
+                        <button onClick="{{ onShowImpact }}" title="See the full ripple note in the Impact panel" style="font-size:10px;font-family:'IBM Plex Mono',monospace;font-weight:500;padding:2px 9px;border-radius:5px;background:oklch(0.95 0.03 250);color:oklch(0.44 0.1 250);border:1px solid oklch(0.88 0.045 250);cursor:pointer">ripple → {{ imp.target }} ↗</button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{ diff.isSplit }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex;font-family:'IBM Plex Mono',monospace;font-size:{{ diff.fontSize }};line-height:1.6">
+                    <div style="flex:1;min-width:0;border-right:1px solid rgba(0,0,0,0.08)">
+                      <sc-for list="{{ hunk.oldCol }}" as="ln" hint-placeholder-count="4">
+                        <div style="display:flex;background:{{ ln.bg }}">
+                          <sc-if value="{{ diff.showNums }}" hint-placeholder-val="{{ true }}"><span style="flex:none;width:40px;text-align:right;padding:1px 9px;color:#c0b8a9;user-select:none">{{ ln.n }}</span></sc-if>
+                          <span style="flex:1;white-space:pre-wrap;word-break:break-word;padding:1px 10px 1px 0;color:{{ ln.color }}">{{ ln.text }}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <div style="flex:1;min-width:0">
+                      <sc-for list="{{ hunk.newCol }}" as="ln" hint-placeholder-count="4">
+                        <div style="display:flex;background:{{ ln.bg }}">
+                          <sc-if value="{{ diff.showNums }}" hint-placeholder-val="{{ true }}"><span style="flex:none;width:40px;text-align:right;padding:1px 9px;color:#c0b8a9;user-select:none">{{ ln.n }}</span></sc-if>
+                          <span style="flex:1;white-space:pre-wrap;word-break:break-word;padding:1px 10px 1px 0;color:{{ ln.color }}">{{ ln.text }}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ diff.isUnified }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:{{ diff.fontSize }};line-height:1.6">
+                    <sc-for list="{{ hunk.unified }}" as="ln" hint-placeholder-count="6">
+                      <div style="display:flex;background:{{ ln.bg }}">
+                        <sc-if value="{{ diff.showNums }}" hint-placeholder-val="{{ true }}">
+                          <span style="flex:none;width:36px;text-align:right;padding:1px 6px;color:#c8c0b1;user-select:none">{{ ln.oldN }}</span>
+                          <span style="flex:none;width:36px;text-align:right;padding:1px 6px;color:#c8c0b1;user-select:none">{{ ln.newN }}</span>
+                        </sc-if>
+                        <span style="flex:none;width:16px;text-align:center;color:{{ ln.signColor }};user-select:none">{{ ln.sign }}</span>
+                        <span style="flex:1;white-space:pre-wrap;word-break:break-word;padding:1px 10px 1px 0;color:{{ ln.color }}">{{ ln.text }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+
+                <sc-for list="{{ hunk.comments }}" as="c" hint-placeholder-count="0">
+                  <div style="margin:0;padding:9px 13px;border-top:1px solid rgba(0,0,0,0.06);background:oklch(0.965 0.02 78)">
+                    <div style="font-size:9px;letter-spacing:0.07em;text-transform:uppercase;color:#b09a5e;margin-bottom:3px">your note · hunk</div>
+                    <div style="font-family:'Newsreader',serif;font-size:13px;line-height:1.45;color:#4a463f">{{ c.text }}</div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+            <sc-if value="{{ file.noHunks }}" hint-placeholder-val="{{ false }}">
+              <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#b3ab9d;padding:8px 12px;border:1px dashed rgba(0,0,0,0.14);border-radius:8px">diff collapsed · {{ file.adds }} additions, {{ file.dels }} deletions</div>
+            </sc-if>
+          </section>
+        </sc-for>
+      </div>
+    </main>
+
+    <aside style="flex:none;width:322px;display:flex;flex-direction:column;border-left:1px solid rgba(0,0,0,0.1);background:#efe8dc;min-height:0">
+      <div style="flex:none;display:flex;border-bottom:1px solid rgba(0,0,0,0.08)">
+        <button onClick="{{ tab.onGraph }}" style="flex:1;padding:10px 0;font-size:12px;cursor:pointer;border:none;background:{{ tab.graphBg }};color:{{ tab.graphColor }};border-bottom:2px solid {{ tab.graphLine }}">Impact</button>
+        <button onClick="{{ tab.onFlags }}" style="flex:1;padding:10px 0;font-size:12px;cursor:pointer;border:none;background:{{ tab.flagsBg }};color:{{ tab.flagsColor }};border-bottom:2px solid {{ tab.flagsLine }}">Flags</button>
+        <button onClick="{{ tab.onNotes }}" style="flex:1;padding:10px 0;font-size:12px;cursor:pointer;border:none;background:{{ tab.notesBg }};color:{{ tab.notesColor }};border-bottom:2px solid {{ tab.notesLine }}">Notes {{ tab.notesBadge }}</button>
+      </div>
+      <div style="flex:1;overflow:auto;padding:15px 15px 40px" data-comment-anchor="3a00f3329e-div">
+
+        <sc-if value="{{ tab.isGraph }}" hint-placeholder-val="{{ true }}">
+          <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:#a8a294;margin-bottom:10px">Ripple · what this change touches</div>
+          <sc-if value="{{ impact.empty }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12.5px;color:#948e83;font-style:italic;font-family:'Newsreader',serif;line-height:1.5;margin-bottom:18px">No cross-file impact flagged for this PR — the changes stay local.</div>
+          </sc-if>
+          <sc-for list="{{ impact.items }}" as="imp" hint-placeholder-count="2">
+            <div style="margin-bottom:12px;padding:11px 12px;border-radius:9px;background:#faf7f0;border:1px solid rgba(0,0,0,0.08);border-left:3px solid oklch(0.6 0.09 250)">
+              <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px">
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:500;padding:2px 8px;border-radius:5px;background:oklch(0.95 0.03 250);color:oklch(0.44 0.1 250)">→ {{ imp.target }}</span>
+              </div>
+              <div style="font-family:'Newsreader',serif;font-size:13px;line-height:1.5;color:#4f4a42;margin-bottom:8px">{{ imp.note }}</div>
+              <button onClick="{{ imp.onCopyRef }}" title="Copy the source hunk's reference for Claude Code" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8a857c;background:#f4efe6;border:1px solid rgba(0,0,0,0.13);border-radius:5px;padding:1px 7px;cursor:pointer">from {{ imp.refLabel }}</button>
+            </div>
+          </sc-for>
+          <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:#a8a294;margin:18px 0 9px">Structure</div>
+          <sc-for list="{{ graph.rels }}" as="r" hint-placeholder-count="3">
+            <div style="display:flex;gap:7px;align-items:baseline;margin-bottom:7px;font-size:11.5px">
+              <span style="font-family:'IBM Plex Mono',monospace;color:#5f5a51">{{ r.from }}</span>
+              <span style="color:#b3ab9d;font-size:10px">{{ r.label }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace;color:#5f5a51">{{ r.to }}</span>
+            </div>
+          </sc-for>
+        </sc-if>
+
+        <sc-if value="{{ tab.isFlags }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:#a8a294;margin-bottom:11px">Review signals</div>
+          <sc-for list="{{ sel.flags }}" as="f" hint-placeholder-count="2">
+            <div style="margin-bottom:13px;padding:11px 13px;border-radius:9px;background:{{ f.bg }};border:1px solid {{ f.border }}">
+              <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+                <span style="width:8px;height:8px;border-radius:50%;background:{{ f.dot }}"></span>
+                <span style="font-size:12px;font-weight:600;color:{{ f.color }}">{{ f.label }}</span>
+                <span style="font-size:9.5px;letter-spacing:0.06em;text-transform:uppercase;color:{{ f.color }};opacity:0.7;margin-left:auto">{{ f.kind }}</span>
+              </div>
+              <div style="font-family:'Newsreader',serif;font-size:13px;line-height:1.5;color:#4f4a42">{{ f.note }}</div>
+            </div>
+          </sc-for>
+        </sc-if>
+
+        <sc-if value="{{ tab.isNotes }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ composer.active }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-bottom:16px;padding:12px;border:1px solid oklch(0.72 0.09 78);border-radius:10px;background:oklch(0.97 0.02 78)">
+              <div style="font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#a8935a;margin-bottom:7px">Adding note · {{ composer.label }}</div>
+              <textarea value="{{ composer.text }}" onInput="{{ composer.onInput }}" placeholder="What does this remind you to check?" style="width:100%;min-height:74px;padding:9px 10px;border:1px solid rgba(0,0,0,0.14);border-radius:7px;background:#fffdf8;font-family:'Newsreader',serif;font-size:13.5px;line-height:1.45;color:#33302b;outline:none;resize:vertical"></textarea>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button onClick="{{ composer.onSave }}" style="padding:5px 14px;border-radius:7px;font-size:12px;cursor:pointer;border:none;background:oklch(0.55 0.1 78);color:#fff">Save note</button>
+                <button onClick="{{ composer.onCancel }}" style="padding:5px 12px;border-radius:7px;font-size:12px;cursor:pointer;border:1px solid rgba(0,0,0,0.14);background:none;color:#7d786f">Cancel</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ composer.idle }}" hint-placeholder-val="{{ true }}">
+            <div style="margin-bottom:16px;padding:12px 13px;border:1px dashed rgba(0,0,0,0.16);border-radius:10px;font-size:12px;line-height:1.5;color:#948e83">Click <span style="font-family:'IBM Plex Mono',monospace">＋ note</span> on the PR, a file, or a hunk to attach a reminder here.</div>
+          </sc-if>
+          <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:#a8a294;margin-bottom:10px">Your notes on this PR</div>
+          <sc-if value="{{ thread.empty }}" hint-placeholder-val="{{ true }}">
+            <div style="font-size:12px;color:#b3ab9d;font-style:italic;font-family:'Newsreader',serif">No notes yet.</div>
+          </sc-if>
+          <sc-for list="{{ thread.items }}" as="t" hint-placeholder-count="0">
+            <div style="margin-bottom:11px;padding:10px 12px;border-radius:9px;background:#faf7f0;border:1px solid rgba(0,0,0,0.08)">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
+                <span style="font-size:9px;letter-spacing:0.06em;text-transform:uppercase;color:{{ t.scopeColor }}">{{ t.scope }}</span>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#b3ab9d">{{ t.target }}</span>
+                <span style="flex:1"></span>
+                <button onClick="{{ t.onDelete }}" style="font-size:10px;color:#c0b0b0;background:none;border:none;cursor:pointer">delete</button>
+              </div>
+              <div style="font-family:'Newsreader',serif;font-size:13.5px;line-height:1.5;color:#4a463f">{{ t.text }}</div>
+            </div>
+          </sc-for>
+        </sc-if>
+
+      </div>
+    </aside>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800},&quot;diffDefault&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;split&quot;,&quot;unified&quot;],&quot;default&quot;:&quot;split&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Behavior&quot;},&quot;density&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;comfortable&quot;,&quot;compact&quot;],&quot;default&quot;:&quot;comfortable&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Behavior&quot;},&quot;showLineNumbers&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Behavior&quot;}}">
+class Component extends DCLogic {
+  CC = {
+    addBg: 'oklch(0.955 0.032 148)', delBg: 'oklch(0.955 0.032 30)',
+    addTx: 'oklch(0.44 0.09 150)', delTx: 'oklch(0.47 0.11 30)', ctxTx: '#4a463f'
+  };
+
+  state = { selId: null, diffMode: null, showIntent: false, filterRepo: 'all', flaggedOnly: false, search: '', comments: {}, composer: null, composerText: '', tab: 'graph', copiedRef: null };
+
+  componentDidMount() {
+    try {
+      const raw = localStorage.getItem('prr-comments-v1');
+      if (raw) this.setState({ comments: JSON.parse(raw) });
+    } catch (e) {}
+  }
+  persist(c) { try { localStorage.setItem('prr-comments-v1', JSON.stringify(c)); } catch (e) {} }
+
+  repoStyle(repo) {
+    const hue = { psdata: 250, pscalib: 172, 'lab-notebook': 305, 'make-goal': 45 }[repo] ?? 220;
+    return { color: `oklch(0.48 0.08 ${hue})`, bg: `oklch(0.93 0.032 ${hue})` };
+  }
+  flagStyle(kind) {
+    const m = {
+      ok:    { dot: 'oklch(0.58 0.08 150)', color: 'oklch(0.42 0.08 150)', bg: 'oklch(0.95 0.035 150)', border: 'oklch(0.86 0.05 150)' },
+      under: { dot: 'oklch(0.66 0.11 78)',  color: 'oklch(0.46 0.09 70)',  bg: 'oklch(0.96 0.04 80)',   border: 'oklch(0.88 0.06 80)' },
+      over:  { dot: 'oklch(0.58 0.13 45)',  color: 'oklch(0.44 0.12 42)',  bg: 'oklch(0.95 0.04 45)',   border: 'oklch(0.87 0.06 45)' },
+      risk:  { dot: 'oklch(0.56 0.14 27)',  color: 'oklch(0.44 0.13 27)',  bg: 'oklch(0.95 0.04 27)',   border: 'oklch(0.87 0.06 27)' }
+    };
+    return m[kind] || m.ok;
+  }
+  topFlag(flags) {
+    const order = { risk: 0, over: 1, under: 2, ok: 3 };
+    return [...(flags || [])].sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9))[0];
+  }
+  shapeSegs(shape) {
+    const col = { src: 'oklch(0.5 0.03 60)', tests: 'oklch(0.66 0.08 150)', docs: 'oklch(0.72 0.08 78)', bench: 'oklch(0.63 0.08 250)' };
+    return ['src', 'tests', 'docs', 'bench'].filter(k => shape[k]).map(k => ({ w: shape[k] + '%', color: col[k], title: `${k} ${shape[k]}%` }));
+  }
+  statusStyle(s) {
+    const m = {
+      added:    { bg: 'oklch(0.94 0.04 150)', color: 'oklch(0.42 0.09 150)' },
+      deleted:  { bg: 'oklch(0.94 0.04 30)',  color: 'oklch(0.46 0.1 30)' },
+      modified: { bg: 'rgba(0,0,0,0.06)',     color: '#7d786f' },
+      renamed:  { bg: 'oklch(0.94 0.04 250)', color: 'oklch(0.44 0.09 250)' }
+    };
+    return m[s] || m.modified;
+  }
+
+  parseHunk(h) {
+    let o = h.o, n = h.n;
+    const uni = [], oc = [], nc = [], C = this.CC;
+    let lines = h.body.split('\n');
+    while (lines.length && lines[0] === '') lines.shift();
+    while (lines.length && lines[lines.length - 1] === '') lines.pop();
+    lines.forEach(raw => {
+      const s = raw[0], t = raw.slice(1);
+      if (s === '+') {
+        uni.push({ oldN: '', newN: n, sign: '+', text: t, bg: C.addBg, color: C.addTx, signColor: C.addTx });
+        nc.push({ n, text: t, bg: C.addBg, color: C.addTx }); n++;
+      } else if (s === '-') {
+        uni.push({ oldN: o, newN: '', sign: '−', text: t, bg: C.delBg, color: C.delTx, signColor: C.delTx });
+        oc.push({ n: o, text: t, bg: C.delBg, color: C.delTx }); o++;
+      } else {
+        const tt = s === ' ' ? t : raw;
+        uni.push({ oldN: o, newN: n, sign: '\u00a0', text: tt, bg: 'transparent', color: C.ctxTx, signColor: 'transparent' });
+        oc.push({ n: o, text: tt, bg: 'transparent', color: C.ctxTx });
+        nc.push({ n, text: tt, bg: 'transparent', color: C.ctxTx }); o++; n++;
+      }
+    });
+    return { unified: uni, oldCol: oc, newCol: nc };
+  }
+
+  keyFor(level, pr, path, hunk) {
+    if (level === 'pr') return `pr|${pr}`;
+    if (level === 'file') return `file|${pr}|${path}`;
+    return `hunk|${pr}|${path}|${hunk}`;
+  }
+  commentsFor(key) { return this.state.comments[key] || []; }
+  countForPr(prId) {
+    let c = 0;
+    Object.keys(this.state.comments).forEach(k => { if (k.split('|')[1] === prId) c += this.state.comments[k].length; });
+    return c;
+  }
+
+  select(id) { this.setState({ selId: id, composer: null, showIntent: false, tab: 'graph' }); }
+  openComposer(level, pr, path, hunk, label) {
+    this.setState({ composer: { key: this.keyFor(level, pr, path, hunk), label }, composerText: '', tab: 'notes' });
+  }
+  saveComposer() {
+    const c = this.state.composer; const txt = (this.state.composerText || '').trim();
+    if (!c || !txt) { this.setState({ composer: null, composerText: '' }); return; }
+    const all = { ...this.state.comments };
+    all[c.key] = [...(all[c.key] || []), { text: txt, ts: Date.now() }];
+    this.persist(all);
+    this.setState({ comments: all, composer: null, composerText: '' });
+  }
+  copyRef(ref) {
+    try { if (navigator.clipboard) navigator.clipboard.writeText(ref); } catch (e) {}
+    this.setState({ copiedRef: ref });
+    clearTimeout(this._crT);
+    this._crT = setTimeout(() => this.setState({ copiedRef: null }), 1300);
+  }
+  deleteComment(key, idx) {
+    const all = { ...this.state.comments };
+    all[key] = (all[key] || []).filter((_, i) => i !== idx);
+    if (!all[key].length) delete all[key];
+    this.persist(all);
+    this.setState({ comments: all });
+  }
+
+  renderVals() {
+    const D = this.data;
+    const dense = (this.props.density ?? 'comfortable') === 'compact';
+    const showNums = this.props.showLineNumbers ?? true;
+    const fontSize = dense ? '11px' : '12.5px';
+    const selId = this.state.selId || D.prs[0].id;
+    const sel = D.prs.find(p => p.id === selId) || D.prs[0];
+
+    // left list
+    const repos = ['all', ...Array.from(new Set(D.prs.map(p => p.repo)))];
+    const chips = repos.map(r => {
+      const on = this.state.filterRepo === r;
+      return { label: r === 'all' ? 'all' : r, onClick: () => this.setState({ filterRepo: r }),
+        bg: on ? '#33302b' : '#faf7f0', color: on ? '#f4efe6' : '#7d786f', border: on ? '#33302b' : 'rgba(0,0,0,0.14)' };
+    });
+    const q = this.state.search.toLowerCase();
+    const prsList = D.prs.filter(p =>
+      (this.state.filterRepo === 'all' || p.repo === this.state.filterRepo) &&
+      (!this.state.flaggedOnly || (p.flags || []).some(f => f.kind !== 'ok')) &&
+      (!q || (p.title + ' ' + p.summary + ' ' + p.slug).toLowerCase().includes(q))
+    ).map(p => {
+      const rs = this.repoStyle(p.repo);
+      const tf = this.topFlag(p.flags);
+      const on = p.id === selId;
+      const cc = this.countForPr(p.id);
+      return {
+        id: p.id, repo: p.repo, number: p.number, title: p.title, summary: p.summary,
+        adds: p.stats.additions, dels: p.stats.deletions, files: p.stats.files,
+        state: p.state, stateColor: p.state === 'merged' ? 'oklch(0.5 0.09 300)' : (p.state === 'closed' ? 'oklch(0.55 0.1 27)' : '#8a857c'),
+        repoColor: rs.color, repoBg: rs.bg,
+        hasFlag: tf && tf.kind !== 'ok', flagColor: tf ? this.flagStyle(tf.kind).dot : 'transparent', flagLabel: tf ? tf.label : '',
+        shapeSegs: this.shapeSegs(p.shape),
+        commentCount: cc,
+        bg: on ? '#fffdf8' : 'transparent', border: on ? 'rgba(0,0,0,0.16)' : 'transparent', shadow: on ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+        onClick: () => this.select(p.id)
+      };
+    });
+
+    // center: selected PR
+    const rs = this.repoStyle(sel.repo);
+    const impactList = [];
+    const refLabel = (full, short) => this.state.copiedRef === full ? '✓ copied' : ('ref ' + short);
+    const files = (sel.files || []).map(f => {
+      const key = this.keyFor('file', sel.id, f.path);
+      const ss = this.statusStyle(f.status);
+      const base = f.path.split('/').pop();
+      const fileRefFull = `${sel.id}/${f.path}`;
+      const hunks = (f.hunks || []).map(h => {
+        const parsed = this.parseHunk(h);
+        const hkey = this.keyFor('hunk', sel.id, f.path, h.id);
+        const hRefFull = `${sel.id}/${f.path}#${h.id}`;
+        const hRefShort = `${base}#${h.id}`;
+        (h.impacts || []).forEach(im => impactList.push({
+          target: im.target, note: im.note, fromShort: hRefShort,
+          refLabel: refLabel(hRefFull, hRefShort), onCopyRef: () => this.copyRef(hRefFull)
+        }));
+        return {
+          id: h.id, header: h.header, note: h.note,
+          impacts: (h.impacts || []),
+          ref: hRefShort, refLabel: refLabel(hRefFull, hRefShort), onCopyRef: () => this.copyRef(hRefFull),
+          unified: parsed.unified, oldCol: parsed.oldCol, newCol: parsed.newCol,
+          comments: this.commentsFor(hkey),
+          onNote: () => this.openComposer('hunk', sel.id, f.path, h.id, `${base} · ${h.header}`)
+        };
+      });
+      return {
+        path: f.path, status: f.status, statusBg: ss.bg, statusColor: ss.color,
+        adds: f.additions, dels: f.deletions, summary: f.summary,
+        ref: base, refLabel: refLabel(fileRefFull, base), onCopyRef: () => this.copyRef(fileRefFull),
+        hunks, noHunks: !(f.hunks && f.hunks.length),
+        comments: this.commentsFor(key),
+        onNote: () => this.openComposer('file', sel.id, f.path, null, base)
+      };
+    });
+
+    // graph
+    const W = 288, H = 214;
+    const gfill = { changed: 'oklch(0.42 0.03 60)', downstream: 'oklch(0.9 0.05 250)', uses: 'oklch(0.9 0.012 80)', tests: 'oklch(0.92 0.06 150)', docs: 'oklch(0.93 0.06 78)' };
+    const gstroke = { changed: 'none', downstream: 'oklch(0.58 0.09 250)', uses: 'rgba(0,0,0,0.22)', tests: 'oklch(0.58 0.09 150)', docs: 'oklch(0.62 0.09 78)' };
+    const g = sel.graph || { nodes: [], rels: [] };
+    const nodeById = {};
+    const gnodes = g.nodes.map(nd => {
+      const cx = nd.nx * W, cy = nd.ny * H, r = nd.group === 'changed' ? 9 : 7;
+      nodeById[nd.id] = { cx, cy };
+      return { cx, cy, r, ty: cy + r + 12, label: nd.label, fill: gfill[nd.group] || gfill.uses, stroke: gstroke[nd.group] || 'rgba(0,0,0,0.2)', tx: nd.group === 'changed' ? '#4a463f' : '#7d786f' };
+    });
+    const gedges = g.rels.map(rl => {
+      const a = nodeById[rl.from] || { cx: 0, cy: 0 }, b = nodeById[rl.to] || { cx: 0, cy: 0 };
+      return { x1: a.cx, y1: a.cy, x2: b.cx, y2: b.cy, dash: rl.dashed ? '4 4' : '0' };
+    });
+    const grels = g.rels.map(rl => ({ from: (g.nodes.find(n => n.id === rl.from) || {}).label || rl.from, to: (g.nodes.find(n => n.id === rl.to) || {}).label || rl.to, label: rl.label }));
+
+    // notes thread for this PR
+    const scopeColor = { PR: 'oklch(0.5 0.09 250)', FILE: 'oklch(0.5 0.08 172)', HUNK: 'oklch(0.55 0.1 78)' };
+    const thread = [];
+    Object.keys(this.state.comments).forEach(k => {
+      const parts = k.split('|');
+      if (parts[1] !== sel.id) return;
+      const scope = parts[0].toUpperCase();
+      const target = parts[0] === 'pr' ? sel.repo + '#' + sel.number : (parts[0] === 'file' ? parts[2].split('/').pop() : parts[3]);
+      this.state.comments[k].forEach((c, i) => thread.push({ scope, scopeColor: scopeColor[scope] || '#8a857c', target, text: c.text, ts: c.ts, onDelete: () => this.deleteComment(k, i) }));
+    });
+    thread.sort((a, b) => b.ts - a.ts);
+
+    const comp = this.state.composer;
+    const mode = this.state.diffMode || this.props.diffDefault || 'split';
+    const isSplit = mode === 'split';
+    const t = this.state.tab;
+    const T = (name) => ({ bg: t === name ? '#faf6ee' : 'transparent', color: t === name ? '#2c2925' : '#8a857c', line: t === name ? '#8a7a52' : 'transparent' });
+    const tg = T('graph'), tf = T('flags'), tn = T('notes');
+    const totalNotes = this.countForPr(sel.id);
+
+    return {
+      overview: { window: D.window, progress: `${D.prs.filter(p => this.countForPr(p.id)).length}/${D.prs.length} annotated` },
+      filters: {
+        search: this.state.search, repos: chips,
+        flaggedBg: this.state.flaggedOnly ? 'oklch(0.55 0.12 45)' : '#faf7f0',
+        flaggedColor: this.state.flaggedOnly ? '#fff' : '#7d786f',
+        flaggedBorder: this.state.flaggedOnly ? 'oklch(0.55 0.12 45)' : 'rgba(0,0,0,0.14)'
+      },
+      onSearch: (e) => this.setState({ search: e.target.value }),
+      onToggleFlagged: () => this.setState({ flaggedOnly: !this.state.flaggedOnly }),
+      prsList,
+      sel: {
+        repo: sel.repo, repoColor: rs.color, repoBg: rs.bg, number: sel.number, title: sel.title, summary: sel.summary,
+        author: sel.author, state: sel.state,
+        stateColor: sel.state === 'merged' ? 'oklch(0.42 0.09 300)' : (sel.state === 'closed' ? 'oklch(0.46 0.11 27)' : '#7d786f'),
+        stateBg: sel.state === 'merged' ? 'oklch(0.94 0.04 300)' : (sel.state === 'closed' ? 'oklch(0.94 0.04 27)' : 'rgba(0,0,0,0.06)'),
+        adds: sel.stats.additions, dels: sel.stats.deletions, files: sel.stats.files,
+        shapeSegs: this.shapeSegs(sel.shape),
+        flags: (sel.flags || []).map(f => { const s = this.flagStyle(f.kind); return { kind: f.kind, label: f.label, note: f.note || '', dot: s.dot, color: s.color, bg: s.bg, border: s.border }; }),
+        showIntent: this.state.showIntent, intent: sel.intent,
+        intentToggleLabel: this.state.showIntent ? 'hide intent' : 'read full intent',
+        onToggleIntent: () => this.setState({ showIntent: !this.state.showIntent }),
+        onNote: () => this.openComposer('pr', sel.id, null, null, `${sel.repo}#${sel.number}`)
+      },
+      diff: {
+        isSplit, isUnified: !isSplit, fontSize, showNums, hunkCount: files.reduce((a, f) => a + f.hunks.length, 0),
+        splitBg: isSplit ? '#33302b' : '#faf7f0', splitColor: isSplit ? '#f4efe6' : '#7d786f',
+        unifiedBg: !isSplit ? '#33302b' : '#faf7f0', unifiedColor: !isSplit ? '#f4efe6' : '#7d786f'
+      },
+      onSplit: () => this.setState({ diffMode: 'split' }),
+      onUnified: () => this.setState({ diffMode: 'unified' }),
+      files,
+      onShowImpact: () => this.setState({ tab: 'graph' }),
+      impact: { items: impactList, empty: impactList.length === 0 },
+      graph: { w: W, h: H, nodes: gnodes, edges: gedges, rels: grels },
+      tab: {
+        isGraph: t === 'graph', isFlags: t === 'flags', isNotes: t === 'notes',
+        onGraph: () => this.setState({ tab: 'graph' }), onFlags: () => this.setState({ tab: 'flags' }), onNotes: () => this.setState({ tab: 'notes' }),
+        graphBg: tg.bg, graphColor: tg.color, graphLine: tg.line,
+        flagsBg: tf.bg, flagsColor: tf.color, flagsLine: tf.line,
+        notesBg: tn.bg, notesColor: tn.color, notesLine: tn.line,
+        notesBadge: totalNotes ? '· ' + totalNotes : ''
+      },
+      composer: {
+        active: !!comp, idle: !comp, label: comp ? comp.label : '', text: this.state.composerText,
+        onInput: (e) => this.setState({ composerText: e.target.value }),
+        onSave: () => this.saveComposer(), onCancel: () => this.setState({ composer: null, composerText: '' })
+      },
+      thread: { items: thread, empty: thread.length === 0 }
+    };
+  }
+
+  data = {
+    window: 'window · 2026-07-03 → 2026-07-12',
+    prs: [
+      {
+        id: 'psdata-23', repo: 'psdata', number: 23, slug: 'fix-perf-actually-coalesce-the-reads',
+        title: 'fix(perf): actually coalesce the panel reads',
+        summary: 'Batches adjacent detector-panel reads into one pread, killing the per-frame syscall storm the reader created.',
+        author: 'carbonscott', state: 'merged',
+        stats: { additions: 48, deletions: 14, files: 3 },
+        shape: { src: 78, tests: 22, docs: 0, bench: 0 },
+        intent: "The reader issues one pread() per panel. On xtc2 that is 32 syscalls per\nframe, and profiling the calibration bootstrap showed we spend more time in\nseek/read overhead than in actual I/O.\n\nThis coalesces contiguous byte ranges into a single read and slices the\nresult in memory. Non-contiguous spans fall back to the old path, so there\nis no behavior change \u2014 only fewer syscalls. No public API change.",
+        flags: [
+          { kind: 'ok', label: 'Well-scoped', note: 'One concern, 3 files, additive fallback preserves old behavior. Clean.' },
+          { kind: 'under', label: 'No benchmark', note: 'A perf fix landed without a benchmark. The syscall-count test proves the mechanism but not the wall-clock win the PR claims.' }
+        ],
+        files: [
+          {
+            path: 'src/psdata/reader.py', status: 'modified', additions: 40, deletions: 14,
+            summary: 'Replaces the per-panel read loop with a coalescing pass that merges contiguous byte ranges before touching the file handle.',
+            hunks: [
+              {
+                id: 'h1', o: 118, n: 118, header: '@@ -118,6 +118,8 @@ def read_panels(self, spans):',
+                note: 'Builds the read plan first: merge spans whose gap is under COALESCE_GAP, issue one read per merged span, then slice each panel back out of the buffer.',
+                impacts: [{ target: 'pscalib/loader.py', note: 'loader.py calls read_panels() inside its per-event calibration loop \u2014 this is the hot path that benefits, and the place to watch for regressions.' }],
+                body: "     def read_panels(self, spans):\n-        out = []\n-        for off, length in spans:\n-            self._fh.seek(off)\n-            out.append(self._fh.read(length))\n-        return out\n+        merged = _coalesce(spans, gap=COALESCE_GAP)\n+        buf = {}\n+        for off, length in merged:\n+            self._fh.seek(off)\n+            buf[off] = self._fh.read(length)\n+        return _slice(buf, spans)"
+              },
+              {
+                id: 'h2', o: 131, n: 133, header: '@@ -131,0 +133,12 @@ (new helpers)',
+                note: 'The merge helper itself: sort spans, fold each into the previous one when the gap is small enough, otherwise start a new span. Pure function, easy to test in isolation.',
+                impacts: [],
+                body: "+def _coalesce(spans, gap):\n+    spans = sorted(spans)\n+    if not spans:\n+        return spans\n+    merged = [spans[0]]\n+    for off, length in spans[1:]:\n+        po, pl = merged[-1]\n+        if off - (po + pl) <= gap:\n+            merged[-1] = (po, off + length - po)\n+        else:\n+            merged.append((off, length))\n+    return merged"
+              }
+            ]
+          },
+          {
+            path: 'src/psdata/const.py', status: 'modified', additions: 2, deletions: 0,
+            summary: 'Adds the COALESCE_GAP tuning constant (4 KiB) \u2014 the largest gap between panels still worth folding into one read.',
+            hunks: [
+              { id: 'h1', o: 8, n: 8, header: '@@ -8,1 +8,3 @@', note: 'A single tunable. Default is a page size; the comment says why.', impacts: [],
+                body: " MAX_PANELS = 64\n+# largest gap between adjacent reads still cheaper to fold into one pread\n+COALESCE_GAP = 4096" }
+            ]
+          },
+          {
+            path: 'tests/test_reader.py', status: 'modified', additions: 6, deletions: 0,
+            summary: 'One test asserting contiguous panels now produce exactly one read() call. Proves the mechanism, not the speedup.',
+            hunks: [
+              { id: 'h1', o: 40, n: 40, header: '@@ -40,1 +40,7 @@ def test_read_panels', note: 'Counts read() calls via monkeypatch. Good regression guard against someone reverting the coalescing.', impacts: [],
+                body: "     assert reader.read_panels(spans) == expected\n+\n+def test_contiguous_single_read(monkeypatch, reader):\n+    calls = []\n+    monkeypatch.setattr(reader._fh, \"read\", _count(calls))\n+    reader.read_panels(CONTIGUOUS)\n+    assert len(calls) == 1" }
+            ]
+          }
+        ],
+        graph: {
+          nodes: [
+            { id: 'reader', label: 'reader.py', group: 'changed', nx: 0.5, ny: 0.46 },
+            { id: 'const', label: 'const.py', group: 'uses', nx: 0.17, ny: 0.3 },
+            { id: 'loader', label: 'loader.py', group: 'downstream', nx: 0.84, ny: 0.32 },
+            { id: 'test', label: 'test_reader', group: 'tests', nx: 0.5, ny: 0.85 }
+          ],
+          rels: [
+            { from: 'reader', to: 'loader', label: 'read in hot loop by' },
+            { from: 'const', to: 'reader', label: 'tunes' },
+            { from: 'test', to: 'reader', label: 'covers' }
+          ]
+        }
+      },
+      {
+        id: 'psdata-04', repo: 'psdata', number: 4, slug: 'feat-envstore-framework-free-epics',
+        title: 'feat(envstore): framework-free EPICS environment store',
+        summary: 'A new standalone EPICS env store with a pluggable backend abstraction, subscribe/snapshot/replay APIs, and docs.',
+        author: 'carbonscott', state: 'merged',
+        stats: { additions: 2092, deletions: 27, files: 13 },
+        shape: { src: 61, tests: 18, docs: 21, bench: 0 },
+        intent: "We keep re-reading EPICS PVs through the framework's global context, which\ncouples every consumer to import-time side effects. This introduces a small,\nstandalone store you can construct explicitly and hand around.\n\nIt exposes subscribe / snapshot / replay so downstream analysis can pull a\nconsistent view without the framework. Backends are pluggable; today there is\none in-memory backend, with a Protocol so a Redis/file backend can drop in later.",
+        flags: [
+          { kind: 'over', label: 'Abstraction smell', note: 'A three-layer stack (EnvStore \u2192 Backend Protocol \u2192 InMemoryBackend) with a 7-method interface, but only one implementation. Interfaces without a second implementer are speculative \u2014 worth asking if the Protocol earns its keep today.' },
+          { kind: 'risk', label: 'Wide surface', note: '2092 additions across 13 files introducing a new public module. Hard to revert cleanly once anything imports it; worth landing behind a clear "experimental" marker.' }
+        ],
+        files: [
+          {
+            path: 'src/psdata/envstore/__init__.py', status: 'added', additions: 14, deletions: 0,
+            summary: 'Public entrypoint. Re-exports EnvStore and the open_store() convenience factory \u2014 this is the surface everything else will import.',
+            hunks: []
+          },
+          {
+            path: 'src/psdata/envstore/store.py', status: 'added', additions: 410, deletions: 0,
+            summary: 'The facade and the Backend Protocol. EnvStore today does nothing but delegate to its backend \u2014 the flagged abstraction lives here.',
+            hunks: [
+              { id: 'h1', o: 1, n: 1, header: '@@ -0,0 +1,17 @@ (new file)',
+                note: 'Defines a 7-method Backend Protocol and an EnvStore facade whose docstring admits it "adds nothing but delegation today." This is the crux of the over-engineering flag \u2014 read it against how many backends actually exist.',
+                impacts: [{ target: 'envstore/backends/memory.py', note: 'The only class implementing Backend. If a second backend never appears, the Protocol and facade collapse into one class.' }],
+                body: "+from typing import Protocol, runtime_checkable\n+\n+@runtime_checkable\n+class Backend(Protocol):\n+    def get(self, pv: str) -> \"Sample\": ...\n+    def put(self, pv: str, sample: \"Sample\") -> None: ...\n+    def subscribe(self, pv: str, cb) -> \"Handle\": ...\n+    def snapshot(self) -> dict: ...\n+    def replay(self, ts: float) -> \"Iterator\": ...\n+    def keys(self) -> list: ...\n+    def close(self) -> None: ...\n+\n+class EnvStore:\n+    \"\"\"Facade over a single Backend. Adds nothing but delegation today.\"\"\"\n+    def __init__(self, backend: Backend):\n+        self._b = backend" }
+            ]
+          },
+          {
+            path: 'src/psdata/envstore/backends/memory.py', status: 'added', additions: 190, deletions: 0,
+            summary: 'The one concrete backend: dict-backed store with a ring buffer for replay. This is where the real logic lives.',
+            hunks: []
+          },
+          {
+            path: 'docs/envstore.md', status: 'added', additions: 220, deletions: 0,
+            summary: '220 lines of guide + API reference. Thorough, but note it documents an interface with a single implementation.',
+            hunks: []
+          },
+          {
+            path: 'tests/test_envstore.py', status: 'added', additions: 310, deletions: 0,
+            summary: 'Covers subscribe/snapshot/replay against the in-memory backend. No conformance test suite the Protocol claims to enable.',
+            hunks: []
+          }
+        ],
+        graph: {
+          nodes: [
+            { id: 'store', label: 'store.py', group: 'changed', nx: 0.32, ny: 0.5 },
+            { id: 'init', label: '__init__', group: 'uses', nx: 0.32, ny: 0.16 },
+            { id: 'mem', label: 'memory.py', group: 'downstream', nx: 0.8, ny: 0.38 },
+            { id: 'test', label: 'test_envstore', group: 'tests', nx: 0.76, ny: 0.8 }
+          ],
+          rels: [
+            { from: 'store', to: 'mem', label: 'delegates to' },
+            { from: 'init', to: 'store', label: 're-exports' },
+            { from: 'test', to: 'store', label: 'covers' }
+          ]
+        }
+      },
+      {
+        id: 'pscalib-12', repo: 'pscalib', number: 12, slug: 'refactor-extract-constants-loader',
+        title: 'refactor: extract calibration constants loader from Camera',
+        summary: 'Pulls constant-loading out of Camera.__init__ into a reusable ConstantsLoader \u2014 net-neutral size, but touches a shared base path.',
+        author: 'carbonscott', state: 'merged',
+        stats: { additions: 120, deletions: 96, files: 5 },
+        shape: { src: 70, tests: 30, docs: 0, bench: 0 },
+        intent: "Camera.__init__ inlines pedestal/gain loading, which every detector subclass\ninherits via super().__init__. That makes the loading logic impossible to\ntest without constructing a full Camera, and impossible to reuse from tools\nthat want constants without a detector.\n\nExtract it into ConstantsLoader. Behavior is identical; this is a pure move\nplus a seam for testing.",
+        flags: [
+          { kind: 'risk', label: 'Shared base path', note: 'Changes Camera.__init__, which every detector subclass reaches through super().__init__(). A subtle mistake here fans out to all detectors \u2014 the diff to read most carefully.' },
+          { kind: 'ok', label: 'Net-neutral', note: '+120/\u221296 with matching test coverage. Size is honest for a pure extraction.' }
+        ],
+        files: [
+          {
+            path: 'src/pscalib/camera.py', status: 'modified', additions: 8, deletions: 34,
+            summary: 'Removes the inline loading block; delegates to a ConstantsLoader instance. The properties keep the same names, so subclasses see no difference.',
+            hunks: [
+              { id: 'h1', o: 22, n: 22, header: '@@ -22,8 +22,6 @@ class Camera:',
+                note: 'The constructor now instantiates a loader instead of reading raw dicts. Same attribute names out (_peds, _gain) \u2014 that is what keeps subclasses working unchanged.',
+                impacts: [{ target: 'PnccdCamera + 3 subclasses', note: 'All detector subclasses call super().__init__(). This hunk is the one that fans out to every detector \u2014 verify the property names match exactly.' }],
+                body: "     def __init__(self, *args, **kw):\n         super().__init__(*args, **kw)\n-        raw = _load_constants(self.det_id)\n-        self._peds = raw[\"pedestals\"]\n-        self._gain = raw[\"gain\"]\n+        self._loader = ConstantsLoader(self.det_id)\n+        self._peds = self._loader.pedestals\n+        self._gain = self._loader.gain" }
+            ]
+          },
+          {
+            path: 'src/pscalib/loader.py', status: 'added', additions: 74, deletions: 0,
+            summary: 'The extracted loader. Lazy properties for pedestals/gain; the file-reading logic moved here verbatim.',
+            hunks: []
+          },
+          {
+            path: 'tests/test_loader.py', status: 'added', additions: 38, deletions: 0,
+            summary: 'Now that loading has a seam, tests construct ConstantsLoader directly \u2014 no Camera needed. This is the payoff of the refactor.',
+            hunks: []
+          }
+        ],
+        graph: {
+          nodes: [
+            { id: 'camera', label: 'camera.py', group: 'changed', nx: 0.5, ny: 0.3 },
+            { id: 'loader', label: 'loader.py', group: 'downstream', nx: 0.5, ny: 0.74 },
+            { id: 'subs', label: 'subclasses', group: 'downstream', nx: 0.85, ny: 0.32 },
+            { id: 'test', label: 'test_loader', group: 'tests', nx: 0.16, ny: 0.72 }
+          ],
+          rels: [
+            { from: 'camera', to: 'loader', label: 'uses' },
+            { from: 'subs', to: 'camera', label: 'inherit __init__' },
+            { from: 'test', to: 'loader', label: 'covers' }
+          ]
+        }
+      },
+      {
+        id: 'lab-notebook-33', repo: 'lab-notebook', number: 33, slug: 'fix-entry-timestamp-tz-plus-schema-docs',
+        title: 'fix: entry timestamps drop timezone; document the schema',
+        summary: 'One-line TZ fix for entry timestamps, plus the notebook schema written up. The fix is tiny; the docs are most of the diff.',
+        author: 'carbonscott', state: 'merged',
+        stats: { additions: 64, deletions: 8, files: 4 },
+        shape: { src: 40, tests: 5, docs: 55, bench: 0 },
+        intent: "Entries recorded naive local timestamps, so notebooks synced across machines\nsorted wrong across a DST boundary. Store UTC. While here, document the entry\nschema \u2014 it had only ever lived in people's heads.\n\nNote: this merge commit was orphaned by a later force-push; it is fetched by\nSHA, not by ref.",
+        flags: [
+          { kind: 'ok', label: 'Correct fix', note: 'The TZ change is exactly right and minimal.' },
+          { kind: 'under', label: 'Docs-heavy', note: '55% of the change is documentation for an 8-line bug fix. Not wrong \u2014 just flagging the ratio so you know most of the diff is prose, not logic to scrutinize.' }
+        ],
+        files: [
+          {
+            path: 'src/labnb/entry.py', status: 'modified', additions: 3, deletions: 3,
+            summary: 'The whole fix: stamp timestamps in UTC instead of naive local time.',
+            hunks: [
+              { id: 'h1', o: 54, n: 54, header: '@@ -54,1 +54,1 @@ def _stamp():',
+                note: 'The entire behavioral change is this one line. Everything else in the PR is documentation.',
+                impacts: [{ target: 'cli.py (entry list)', note: 'The CLI sorts entries by this timestamp; UTC storage is what fixes cross-machine ordering.' }],
+                body: "-    ts = datetime.now().isoformat()\n+    ts = datetime.now(timezone.utc).isoformat()" }
+            ]
+          },
+          {
+            path: 'docs/schema.md', status: 'added', additions: 55, deletions: 0,
+            summary: 'The notebook entry schema, documented for the first time. Prose \u2014 skim, do not scrutinize like code.',
+            hunks: []
+          },
+          {
+            path: 'tests/test_entry.py', status: 'modified', additions: 6, deletions: 5,
+            summary: 'Updates the timestamp assertion to expect a UTC offset.',
+            hunks: []
+          }
+        ],
+        graph: {
+          nodes: [
+            { id: 'entry', label: 'entry.py', group: 'changed', nx: 0.34, ny: 0.4 },
+            { id: 'cli', label: 'cli.py', group: 'downstream', nx: 0.8, ny: 0.66 },
+            { id: 'schema', label: 'schema.md', group: 'docs', nx: 0.78, ny: 0.24 },
+            { id: 'test', label: 'test_entry', group: 'tests', nx: 0.34, ny: 0.82 }
+          ],
+          rels: [
+            { from: 'entry', to: 'cli', label: 'sorted by' },
+            { from: 'test', to: 'entry', label: 'covers' },
+            { from: 'entry', to: 'schema', label: 'documented in', dashed: true }
+          ]
+        }
+      }
+    ]
+  };
+}
+</script>
+</body>
+</html>

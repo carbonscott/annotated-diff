@@ -1,0 +1,80 @@
+{
+  "$schema_notes": "Annotation portfolio consumed by the visual PR review tool. One file per review window. The agent (Claude Code) fills every field EXCEPT user notes, which the tool captures locally. Percentages in `shape` should sum to ~100. Diff `body` uses git unified-diff line prefixes: ' ' context, '-' removed, '+' added; the tool derives line numbers from `o`/`n` (old/new hunk start lines).",
+
+  "window": "window · 2026-07-03 → 2026-07-12",
+  "generated_at": "2026-07-12T00:00:00Z",
+
+  "prs": [
+    {
+      "id": "psdata-23",
+      "repo": "psdata",
+      "number": 23,
+      "slug": "fix-perf-actually-coalesce-the-reads",
+      "title": "fix(perf): actually coalesce the panel reads",
+      "author": "carbonscott",
+      "state": "merged",
+
+      "summary": "PR-LEVEL annotation: one plain sentence — what this PR is about. Shown in the list and PR header.",
+      "intent": "PR body VERBATIM. The tool never summarizes this — intent is the primary review axis. Newlines preserved.",
+
+      "stats": { "additions": 48, "deletions": 14, "files": 3 },
+      "shape": { "src": 78, "tests": 22, "docs": 0, "bench": 0 },
+
+      "flags": [
+        {
+          "kind": "ok",
+          "label": "Well-scoped",
+          "note": "Short rationale. `kind` is one of: ok | under | over | risk. `under`/`over` = under/over-engineering smell; `risk` = wide blast radius / shared path. Only objective observations — no verdicts."
+        }
+      ],
+
+      "files": [
+        {
+          "path": "src/psdata/reader.py",
+          "status": "modified",
+          "old_path": null,
+          "additions": 40,
+          "deletions": 14,
+          "summary": "FILE-LEVEL annotation: what this file's changes do.",
+          "hunks": [
+            {
+              "id": "h1",
+              "header": "@@ -118,6 +118,8 @@ def read_panels(self, spans):",
+              "o": 118,
+              "n": 118,
+              "note": "HUNK-LEVEL annotation: what this specific diff does locally.",
+              "impacts": [
+                {
+                  "target": "pscalib/loader.py",
+                  "note": "GLOBAL-IMPACT callout: what this change affects elsewhere and why it matters."
+                }
+              ],
+              "body": "     def read_panels(self, spans):\n-        out = []\n+        merged = _coalesce(spans, gap=COALESCE_GAP)\n         ..."
+            }
+          ]
+        },
+        {
+          "path": "src/psdata/const.py",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0,
+          "summary": "Files with no `hunks` (or an empty array) render as 'diff collapsed' — use for large/low-signal files you still want listed.",
+          "hunks": []
+        }
+      ],
+
+      "graph": {
+        "_notes": "Dependency & ripple graph for the right panel. `nx`/`ny` are 0..1 layout coords. node.group: changed | downstream | uses | tests | docs. rel.dashed optional.",
+        "nodes": [
+          { "id": "reader", "label": "reader.py", "group": "changed", "nx": 0.5, "ny": 0.46 },
+          { "id": "loader", "label": "loader.py", "group": "downstream", "nx": 0.84, "ny": 0.32 },
+          { "id": "test", "label": "test_reader", "group": "tests", "nx": 0.5, "ny": 0.85 }
+        ],
+        "rels": [
+          { "from": "reader", "to": "loader", "label": "read in hot loop by" },
+          { "from": "test", "to": "reader", "label": "covers" }
+        ]
+      }
+    }
+  ]
+}

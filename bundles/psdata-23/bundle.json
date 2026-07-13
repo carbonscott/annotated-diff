@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "pr_id": "psdata-23",
+  "repo": "psdata",
+  "owner": "carbonscott",
+  "number": 23,
+  "slug": "fix-perf-01-actually-coalesce-the-batch",
+  "url": "https://github.com/carbonscott/psdata/pull/23",
+  "ingested_at": "2026-07-13T00:58:22Z",
+  "diff_source": "pr",
+  "base_sha": "e6372b1e58eaf852d804498dbfdfbd4bd6ce4ec4",
+  "head_sha": "7fa833c5b646c7cc961c8202d28a30671e5bee1e",
+  "merge_commit": "310d6861579ee9b144393469b82f8350a78ce1d2",
+  "gh_version": "gh version 2.45.0 (2025-07-18 Ubuntu 2.45.0-1ubuntu0.3)",
+  "skeleton_sha": "sha256:1e1f8b30026fa830"
+}

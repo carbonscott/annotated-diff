@@ -1,0 +1,843 @@
+/* ====================================================================
+   VENDORED TYPEFACES — no network at runtime (done_when #7).
+
+   The source component fetched these from fonts.googleapis.com on every
+   page load. They were fetched ONCE, at build time, into clients/web/fonts/
+   and every src below is a relative path on disk. There is no http(s):// in
+   this stylesheet, in index.html, or in app.js — the code the browser runs.
+
+   latin + latin-ext subsets — byte-for-byte the same faces Google served.
+   IBM Plex Sans and Newsreader ship as variable fonts, so one file backs
+   every weight of a family/style; IBM Plex Mono is static, one per weight.
+
+     mono = machine facts · Newsreader = human prose · Plex Sans = chrome
+   ==================================================================== */
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-500-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-500-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/newsreader-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/newsreader-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/newsreader-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/newsreader-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/newsreader-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/newsreader-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/newsreader-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/newsreader-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ====================================================================
+   annotated-diff — web client stylesheet.
+
+   ALL COLOR IN THE SYSTEM LIVES HERE. The core (build_view) emits kinds,
+   numbers, ids, refs, text, counts and geometry — never a CSS value
+   (UI-SPEC §2.3). app.js sets *semantic hooks* (data-kind, data-status,
+   data-group, data-state, aria-selected); this file turns them into pixels.
+
+   Region map (reference/UI-SPEC.md):
+     R0  global chrome        R9  diff toolbar        R18 tab bar
+     R1  app header           R10 file head           R19 impact tab (+SVG graph)
+     R2  search               R11 file summary/notes  R20 flags tab
+     R3  repo chips           R12 hunk head           R21 notes tab (composer+thread)
+     R4  PR cards             R13 hunk note + ripple
+     R5-R8 PR header          R14 SPLIT (row-paired)
+                              R15 unified
+                              R16 hunk notes
+                              R17 collapsed placeholder
+   ==================================================================== */
+
+/* ---------------------------- tokens (R0) ---------------------------- */
+:root {
+  /* paper & ink */
+  --page:        #e9e2d6;
+  --chrome:      #f4efe6;
+  --rail:        #efe8dc;
+  --canvas:      #faf6ee;
+  --card:        #fffdf8;
+  --inset:       #f2ede4;
+  --input:       #faf7f0;
+
+  --ink:         #33302b;
+  --ink-strong:  #2c2925;
+  --ink-title:   #25221e;
+  --ink-body:    #4a463f;
+  --ink-prose:   #4f4a42;
+  --ink-summary: #59544b;
+  --ink-soft:    #5f5a51;
+  --ink-quiet:   #6b665e;
+  --ink-file:    #6f6a61;
+
+  --mute:        #7d786f;
+  --mute-2:      #8a857c;
+  --mute-3:      #948e83;
+  --mute-4:      #9a9488;
+  --mute-5:      #a8a294;
+  --mute-6:      #b3ab9d;
+  --gutter-ink:  #c0b8a9;
+  --gutter-ink-2:#c8c0b1;
+
+  --line-05:  rgba(0,0,0,0.05);
+  --line-06:  rgba(0,0,0,0.06);
+  --line-07:  rgba(0,0,0,0.07);
+  --line-08:  rgba(0,0,0,0.08);
+  --line-09:  rgba(0,0,0,0.09);
+  --line-10:  rgba(0,0,0,0.10);
+  --line-12:  rgba(0,0,0,0.12);
+  --line-13:  rgba(0,0,0,0.13);
+  --line-14:  rgba(0,0,0,0.14);
+  --line-16:  rgba(0,0,0,0.16);
+
+  /* diff row colors — CC, PR-Review.dc.html:307-310, verbatim */
+  --add-bg: oklch(0.955 0.032 148);
+  --del-bg: oklch(0.955 0.032 30);
+  --add-tx: oklch(0.44 0.09 150);
+  --del-tx: oklch(0.47 0.11 30);
+  --ctx-tx: #4a463f;
+  /* the filler half of an unpaired split row (DESIGN.md#defect-split) */
+  --absent-bg: rgba(0,0,0,0.02);
+
+  /* stat glyph colors */
+  --adds: oklch(0.5 0.1 150);
+  --dels: oklch(0.52 0.11 28);
+
+  /* note / annotation accents */
+  --note-accent:   oklch(0.7 0.09 78);
+  --note-bg:       oklch(0.965 0.02 78);
+  --note-caption:  #b09a5e;
+  --ripple-accent: oklch(0.62 0.09 250);
+  --ripple-bg:     oklch(0.95 0.03 250);
+  --ripple-tx:     oklch(0.44 0.1 250);
+  --ripple-border: oklch(0.88 0.045 250);
+
+  /* type */
+  --sans:  'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:  'IBM Plex Mono', ui-monospace, 'SF Mono', 'DejaVu Sans Mono', monospace;
+  --prose: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+
+  /* density (R14/R15): props.density comfortable | compact  (L419) */
+  --diff-font: 12.5px;
+}
+:root[data-density="compact"] { --diff-font: 11px; }
+
+/* ---------------------------- reset (R0) ---------------------------- */
+html, body { margin: 0; height: 100%; }
+* { box-sizing: border-box; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: oklch(0.5 0.09 250); text-decoration: none; }
+a:hover { color: oklch(0.44 0.11 250); }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, textarea { font: inherit; }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.14); border-radius: 7px;
+  border: 3px solid transparent; background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.24); background-clip: content-box; }
+[hidden] { display: none !important; }
+.spacer { flex: 1; }
+
+/* ---------------------------- shell (R0) ---------------------------- */
+.shell { height: 100vh; display: flex; flex-direction: column; background: var(--page); }
+.body-row { flex: 1; display: flex; min-height: 0; }
+
+.rail { flex: none; display: flex; flex-direction: column; background: var(--rail); min-height: 0; }
+.rail-left  { width: 334px; border-right: 1px solid var(--line-10); }
+.rail-right { width: 322px; border-left:  1px solid var(--line-10); }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--canvas); }
+
+/* ======================= R1 · app header ============================= */
+.app-header {
+  flex: none; display: flex; align-items: center; gap: 18px;
+  padding: 11px 22px; border-bottom: 1px solid var(--line-10); background: var(--chrome);
+}
+.wordmark-group { display: flex; align-items: baseline; gap: 9px; }
+.wordmark { font-family: var(--prose); font-size: 20px; font-weight: 500; letter-spacing: -0.01em; color: var(--ink-strong); }
+.kicker   { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute-4); }
+.window-caption { font-family: var(--mono); font-size: 11.5px; color: var(--mute-2); }
+.progress-caption {
+  font-family: var(--mono); font-size: 11.5px; color: var(--ink-quiet);
+  padding-left: 14px; border-left: 1px solid var(--line-12);
+}
+.shape-legend { display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--mute-2); }
+.legend-item  { display: flex; align-items: center; gap: 5px; }
+.swatch { width: 9px; height: 5px; border-radius: 2px; display: inline-block; }
+
+/* ---- shape segments (legend + both shape bars) — L339-341 verbatim ---- */
+.seg-src   { background: oklch(0.5 0.03 60); }
+.seg-tests { background: oklch(0.66 0.08 150); }
+.seg-docs  { background: oklch(0.72 0.08 78); }
+.seg-bench { background: oklch(0.63 0.08 250); }
+
+/* app.js sets only `style.width = pct + '%'` on each .seg (a size, not a color). */
+.shape-bar {
+  display: flex; border-radius: 3px; overflow: hidden; background: rgba(0,0,0,0.07);
+}
+.shape-bar-sm { width: 66px;  height: 5px; }                       /* R4 · in a PR card */
+.shape-bar-lg { width: 150px; height: 7px; border-radius: 4px; }   /* R7 · in the PR header */
+.shape-bar .seg { display: block; height: 100%; }
+
+/* ======================= R2 · search ================================= */
+.filters {
+  flex: none; padding: 12px 13px 11px; display: flex; flex-direction: column; gap: 9px;
+  border-bottom: 1px solid var(--line-08);
+}
+.search-input {
+  width: 100%; padding: 7px 10px; border: 1px solid var(--line-14); border-radius: 7px;
+  background: var(--input); font-size: 12.5px; color: var(--ink); outline: none;
+  appearance: none; -webkit-appearance: none;
+}
+.search-input:focus { border-color: rgba(0,0,0,0.3); }
+
+/* ======================= R3 · repo chips + flagged =================== */
+.chip-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.chips    { display: contents; }
+.chip {
+  padding: 3px 9px; border-radius: 20px; font-size: 11px;
+  background: var(--input); color: var(--mute); border: 1px solid var(--line-14);
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--chrome); border-color: var(--ink); }
+.chip-flagged { margin-left: auto; }
+.chip-flagged[aria-pressed="true"] {
+  background: oklch(0.55 0.12 45); color: #fff; border-color: oklch(0.55 0.12 45);
+}
+
+/* ======================= R4 · PR cards =============================== */
+.pr-list { flex: 1; overflow: auto; padding: 9px 9px 40px; }
+.pr-card {
+  display: block; width: 100%; text-align: left; padding: 10px 11px; margin-bottom: 6px;
+  border-radius: 9px; background: transparent; border: 1px solid transparent; box-shadow: none;
+}
+.pr-card[aria-selected="true"] {
+  background: var(--card); border-color: var(--line-16); box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.pr-card:hover:not([aria-selected="true"]) { background: rgba(255,255,255,0.4); }
+.pr-card-top { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+
+/* repo badge — repoStyle() L322-325: the hue map is presentation, so it lives here */
+.repo-badge {
+  --hue: 220;
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  padding: 1px 6px; border-radius: 4px;
+  color: oklch(0.48 0.08 var(--hue)); background: oklch(0.93 0.032 var(--hue));
+}
+.repo-badge[data-repo="psdata"]       { --hue: 250; }
+.repo-badge[data-repo="pscalib"]      { --hue: 172; }
+.repo-badge[data-repo="lab-notebook"] { --hue: 305; }
+.repo-badge[data-repo="make-goal"]    { --hue: 45;  }
+
+.pr-number { font-family: var(--mono); font-size: 11px; color: var(--mute-4); }
+.pr-state  { font-size: 10px; color: var(--mute-2); }
+.pr-state[data-state="merged"] { color: oklch(0.5 0.09 300); }
+.pr-state[data-state="closed"] { color: oklch(0.55 0.1 27); }
+
+/* flag dot — flagStyle().dot, L326-334 */
+.flag-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+.flag-dot[data-kind="ok"]    { background: oklch(0.58 0.08 150); }
+.flag-dot[data-kind="under"] { background: oklch(0.66 0.11 78); }
+.flag-dot[data-kind="over"]  { background: oklch(0.58 0.13 45); }
+.flag-dot[data-kind="risk"]  { background: oklch(0.56 0.14 27); }
+
+.pr-title   { font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--ink-strong); margin-bottom: 4px; }
+.pr-summary { font-family: var(--prose); font-size: 12.5px; font-style: italic; line-height: 1.4; color: var(--mute); margin-bottom: 9px; }
+.pr-stats   { display: flex; align-items: center; gap: 8px; }
+
+/* the +/-/files glyph trio — one vocabulary, three sizes by context (R4, R7, R10) */
+.stat-add   { font-family: var(--mono); color: var(--adds); }
+.stat-del   { font-family: var(--mono); color: var(--dels); }
+.stat-files { color: var(--mute-5); }
+.pr-stats .stat-add, .pr-stats .stat-del, .pr-stats .stat-files { font-size: 10.5px; }
+.note-count { font-family: var(--mono); font-size: 10px; color: var(--mute-2); margin-left: auto; }
+
+/* ======================= R5-R8 · PR header ========================== */
+.pr-header   { flex: none; padding: 16px 26px 13px; border-bottom: 1px solid var(--line-08); }
+.pr-identity { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.pr-identity .repo-badge { font-size: 10.5px; padding: 2px 7px; }
+.pr-identity .pr-number  { font-size: 12px; }
+
+.state-pill { font-size: 11px; padding: 1px 8px; border-radius: 20px; background: var(--line-06); color: var(--mute); }
+.state-pill[data-state="merged"] { background: oklch(0.94 0.04 300); color: oklch(0.42 0.09 300); }
+.state-pill[data-state="closed"] { background: oklch(0.94 0.04 27);  color: oklch(0.46 0.11 27); }
+.pr-author { font-family: var(--mono); font-size: 11.5px; color: var(--mute-5); }
+
+.btn-note-pr {
+  margin-left: auto; padding: 4px 11px; border-radius: 7px; font-size: 11.5px;
+  border: 1px solid var(--line-16); background: var(--chrome); color: var(--ink-soft);
+}
+.btn-note-pr:hover { background: var(--inset); }
+
+.pr-h1 {
+  font-family: var(--prose); font-weight: 500; font-size: 24px; line-height: 1.18;
+  margin: 0 0 9px; letter-spacing: -0.012em; color: var(--ink-title);
+}
+.pr-lede {
+  font-family: var(--prose); font-size: 15.5px; line-height: 1.5;
+  color: var(--ink-summary); margin: 0 0 13px; max-width: 74ch;
+}
+
+/* R7 stats row */
+.pr-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pr-meta .stat-add, .pr-meta .stat-del, .pr-meta .stat-files { font-size: 12px; }
+
+/* R7 flag pills — flagStyle() L326-334, verbatim */
+.flag-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; padding: 2px 9px; border-radius: 20px;
+  background: oklch(0.95 0.035 150); color: oklch(0.42 0.08 150); border: 1px solid oklch(0.86 0.05 150);
+}
+.flag-pill[data-kind="under"] { background: oklch(0.96 0.04 80); color: oklch(0.46 0.09 70); border-color: oklch(0.88 0.06 80); }
+.flag-pill[data-kind="over"]  { background: oklch(0.95 0.04 45); color: oklch(0.44 0.12 42); border-color: oklch(0.87 0.06 45); }
+.flag-pill[data-kind="risk"]  { background: oklch(0.95 0.04 27); color: oklch(0.44 0.13 27); border-color: oklch(0.87 0.06 27); }
+.flag-pill .flag-dot { width: 6px; height: 6px; }
+.flag-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+.intent-toggle {
+  font-size: 11.5px; color: var(--mute-2); background: none; border: none; padding: 0;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(0,0,0,0.2);
+}
+
+/* R8 intent panel */
+.intent-panel {
+  margin-top: 12px; padding: 12px 15px;
+  border: 1px solid var(--line-10); border-radius: 8px; background: var(--inset);
+}
+.intent-caption {
+  font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--mute-5); margin-bottom: 7px;
+}
+.intent-body {
+  margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.55;
+  color: var(--ink-body); white-space: pre-wrap; word-break: break-word;
+}
+
+/* ======================= R9 · diff toolbar ========================== */
+.diff-toolbar {
+  flex: none; display: flex; align-items: center; gap: 11px;
+  padding: 8px 26px; border-bottom: 1px solid var(--line-06); background: var(--chrome);
+}
+.segmented { display: flex; border: 1px solid var(--line-14); border-radius: 7px; overflow: hidden; }
+.seg-btn { padding: 4px 13px; font-size: 11.5px; border: none; background: var(--input); color: var(--mute); }
+.seg-btn + .seg-btn { border-left: 1px solid var(--line-14); }
+/* the active segment is driven purely by #app[data-mode] — no JS style writes */
+#app[data-mode="split"]   #btn-split,
+#app[data-mode="unified"] #btn-unified { background: var(--ink); color: var(--chrome); }
+.toolbar-hint { font-size: 11px; color: var(--mute-5); }
+.hunk-meter   { font-family: var(--mono); font-size: 11px; color: var(--mute-5); }
+
+/* ======================= R10-R17 · diff body ======================== */
+.diff-body { flex: 1; overflow: auto; padding: 16px 26px 80px; }
+.file-section { margin-bottom: 26px; }
+
+/* R10 file head */
+.file-head { display: flex; align-items: center; gap: 9px; margin-bottom: 2px; flex-wrap: wrap; }
+.file-path { font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--ink); }
+.file-head .stat-add, .file-head .stat-del { font-size: 11px; }
+
+/* status badges — statusStyle() L343-351 */
+.status-chip {
+  font-size: 10px; padding: 1px 7px; border-radius: 4px;
+  background: var(--line-06); color: var(--mute);
+}
+.status-chip[data-status="added"]    { background: oklch(0.94 0.04 150); color: oklch(0.42 0.09 150); }
+.status-chip[data-status="deleted"]  { background: oklch(0.94 0.04 30);  color: oklch(0.46 0.1 30); }
+.status-chip[data-status="renamed"]  { background: oklch(0.94 0.04 250); color: oklch(0.44 0.09 250); }
+.status-chip[data-status="modified"] { background: var(--line-06); color: var(--mute); }
+
+/* copy-ref buttons (file / hunk / impact) + the 1300 ms "copied" state */
+.copy-ref {
+  font-family: var(--mono); font-size: 10px; color: var(--mute-2);
+  background: var(--chrome); border: 1px solid var(--line-13); border-radius: 6px; padding: 2px 8px;
+  transition: background 120ms ease, color 120ms ease;
+}
+.copy-ref:hover { background: var(--inset); }
+.copy-ref[data-copied="true"] {
+  background: oklch(0.95 0.035 150); color: oklch(0.42 0.08 150); border-color: oklch(0.86 0.05 150);
+}
+.hunk-head .copy-ref, .impact-card .copy-ref { border-radius: 5px; padding: 1px 7px; }
+.hunk-head .copy-ref { background: var(--canvas); }
+.impact-card .copy-ref { background: var(--chrome); }
+
+.btn-note {
+  font-size: 10.5px; color: var(--mute-5); background: none;
+  border: 1px solid var(--line-12); border-radius: 6px; padding: 2px 8px;
+}
+.btn-note:hover { color: var(--mute); border-color: var(--line-16); }
+.hunk-head .btn-note { font-size: 10px; border: none; padding: 1px 4px; }
+
+/* R11 file summary + file-level reviewer notes */
+.file-summary {
+  font-family: var(--prose); font-size: 13.5px; font-style: italic; line-height: 1.45;
+  color: var(--ink-file); margin: 0 0 11px; max-width: 76ch;
+}
+.note-card {
+  margin: 0 0 9px; padding: 8px 11px;
+  border-left: 3px solid var(--note-accent); background: var(--note-bg); border-radius: 0 7px 7px 0;
+}
+.note-caption {
+  font-size: 9px; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--note-caption); margin-bottom: 3px;
+}
+.note-text { font-family: var(--prose); font-size: 13px; line-height: 1.45; color: var(--ink-body); }
+
+/* a note whose anchor moved under it (the core's `stale` flag). app.js states this as
+   data-stale + the caption's " · anchor moved"; the warning hue is stated here. */
+.note-card[data-stale="true"] { border-left-color: oklch(0.7 0.12 27); }
+.note-card[data-stale="true"] .note-caption { color: oklch(0.5 0.13 27); }
+
+/* R12 hunk card */
+.hunk-card {
+  margin-bottom: 14px; border: 1px solid var(--line-09); border-radius: 9px;
+  overflow: hidden; background: var(--card);
+}
+.hunk-head {
+  display: flex; align-items: center; gap: 9px; padding: 6px 12px;
+  background: var(--inset); border-bottom: 1px solid var(--line-07);
+}
+.hunk-header-text { font-family: var(--mono); font-size: 11px; color: #a08e6a; }
+
+/* R13 hunk note + ripple chips.
+   The chips are a SIBLING of the note, never a child: a hunk with impacts and no
+   note must still show its ripples (UI-SPEC X-1). */
+.hunk-annot { padding: 10px 13px 4px; border-bottom: 1px solid var(--line-05); }
+.hunk-note {
+  font-family: var(--prose); font-size: 13.5px; line-height: 1.5; color: var(--ink-prose);
+  border-left: 3px solid var(--ripple-accent); padding-left: 11px;
+}
+.ripple-row { margin: 9px 0 3px 11px; display: flex; gap: 7px; flex-wrap: wrap; }
+.ripple-chip {
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  padding: 2px 9px; border-radius: 5px;
+  background: var(--ripple-bg); color: var(--ripple-tx); border: 1px solid var(--ripple-border);
+}
+.ripple-chip:hover { background: oklch(0.92 0.045 250); }
+
+/* ---- R14 · SPLIT VIEW — ROW-PAIRED (DESIGN.md#defect-split) ----------
+   ONE flex row box per pair. Both cells live INSIDE it, so the row's height is
+   max(left, right): a long line that wraps on one side grows the whole row and
+   the two sides CANNOT drift. The original's two independent columns are the
+   bug; there is no `.col-old`/`.col-new` box in this stylesheet, by design. */
+.hunk-split, .hunk-unified {
+  font-family: var(--mono); font-size: var(--diff-font); line-height: 1.6;
+}
+/* the split/unified toggle is pure CSS off #app[data-mode] */
+#app[data-mode="split"]   .hunk-unified { display: none; }
+#app[data-mode="unified"] .hunk-split   { display: none; }
+
+/* The DOM is .drow > .dside(-old|-new) > (.dgutter + .dcell). The pair's two SIDES are
+   the only children of the row, so `align-items: stretch` makes both sides as tall as the
+   taller one — a soft-wrapped long line grows the ROW, and the columns cannot drift. */
+.drow  { display: flex; align-items: stretch; }
+.dside {
+  display: flex;
+  flex: 1 1 0; min-width: 0;             /* 50/50 survives long lines */
+}
+.dside-new { border-left: 1px solid var(--line-08); }   /* the column divider, full row height */
+.dgutter {
+  flex: none; width: 40px; text-align: right; padding: 1px 9px;
+  color: var(--gutter-ink); user-select: none; -webkit-user-select: none;
+}
+.dcell {
+  flex: 1 1 0; min-width: 0;
+  white-space: pre-wrap; word-break: break-word;
+  padding: 1px 10px 1px 0; color: var(--ctx-tx);
+}
+
+/* Backgrounds attach to a SIDE — i.e. to the (gutter, cell) pair — never to the row:
+   a `change` row is red on the left and green on the right at the same time. */
+.dside-old[data-kind="del"],
+.dside-old[data-kind="change"] { background: var(--del-bg); }
+.dside-old[data-kind="del"]    .dcell,
+.dside-old[data-kind="change"] .dcell { color: var(--del-tx); }
+
+.dside-new[data-kind="add"],
+.dside-new[data-kind="change"] { background: var(--add-bg); }
+.dside-new[data-kind="add"]    .dcell,
+.dside-new[data-kind="change"] .dcell { color: var(--add-tx); }
+
+/* the absent half of an unpaired row: neutral, and NEVER a copied line number.
+   app.js states it as data-absent on the side (and on the cells it contains). */
+.dside[data-absent="true"] { background: var(--absent-bg); }
+.dside[data-absent="true"] .dgutter,
+.dside[data-absent="true"] .dcell { color: transparent; }
+
+/* ---- R15 · unified view ---- */
+.uline { display: flex; }
+.uline[data-kind="add"] { background: var(--add-bg); }
+.uline[data-kind="del"] { background: var(--del-bg); }
+.ugutter {
+  flex: none; width: 36px; text-align: right; padding: 1px 6px;
+  color: var(--gutter-ink-2); user-select: none; -webkit-user-select: none;
+}
+.usign {
+  flex: none; width: 16px; text-align: center;
+  color: transparent; user-select: none; -webkit-user-select: none;
+}
+.usign[data-kind="add"] { color: var(--add-tx); }
+.usign[data-kind="del"] { color: var(--del-tx); }
+.uline[data-kind="add"] .dcell { color: var(--add-tx); }
+.uline[data-kind="del"] .dcell { color: var(--del-tx); }
+
+/* R16 hunk-level reviewer notes — a full-bleed band at the foot of the hunk card.
+   There is no wrapper element in the DOM: the note IS the band, keyed off the scope
+   app.js already states on it (a file-scope note keeps the left-accent card above). */
+.note-card[data-scope="hunk"] {
+  margin: 0; padding: 9px 13px; border-radius: 0;
+  border-left: none; border-top: 1px solid var(--line-06); background: var(--note-bg);
+}
+.note-card[data-scope="hunk"][data-stale="true"] { border-top-color: oklch(0.8 0.09 27); }
+
+/* R17 collapsed-diff placeholder */
+.diff-collapsed {
+  font-family: var(--mono); font-size: 11px; color: var(--mute-6);
+  padding: 8px 12px; border: 1px dashed var(--line-14); border-radius: 8px;
+}
+
+/* ======================= R18 · tab bar ============================== */
+.tabbar { flex: none; display: flex; border-bottom: 1px solid var(--line-08); }
+.tab {
+  flex: 1; padding: 10px 0; font-size: 12px; border: none;
+  background: transparent; color: var(--mute-2); border-bottom: 2px solid transparent;
+}
+.tab[aria-selected="true"] { background: var(--canvas); color: var(--ink-strong); border-bottom-color: #8a7a52; }
+.tab-badge { font-family: var(--mono); font-size: 11px; color: var(--mute-5); }
+
+.panel-body { flex: 1; overflow: auto; padding: 15px 15px 40px; }
+.panel { min-width: 0; }
+/* one panel visible at a time, driven by #right-rail[data-tab] */
+#right-rail[data-tab="impact"] #panel-flags,
+#right-rail[data-tab="impact"] #panel-notes,
+#right-rail[data-tab="flags"]  #panel-impact,
+#right-rail[data-tab="flags"]  #panel-notes,
+#right-rail[data-tab="notes"]  #panel-impact,
+#right-rail[data-tab="notes"]  #panel-flags { display: none; }
+
+.panel-caption {
+  font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--mute-5); margin-bottom: 10px;
+}
+.panel-caption-structure { margin: 18px 0 9px; }
+
+/* ======================= R19 · Impact tab =========================== */
+.impact-empty {
+  font-family: var(--prose); font-size: 12.5px; font-style: italic;
+  color: var(--mute-3); line-height: 1.5; margin-bottom: 18px;
+}
+.impact-card {
+  margin-bottom: 12px; padding: 11px 12px; border-radius: 9px;
+  background: var(--input); border: 1px solid var(--line-08);
+  border-left: 3px solid oklch(0.6 0.09 250);
+  scroll-margin-top: 12px;
+  transition: border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+}
+/* defect (c): the chip passes an impact_id, the card is selected and scrolled to */
+.impact-card[data-selected="true"] {
+  border-left-color: oklch(0.45 0.16 250);
+  border-color: oklch(0.78 0.07 250);
+  background: oklch(0.985 0.012 250);
+  box-shadow: 0 0 0 3px oklch(0.93 0.04 250);
+}
+@keyframes impact-flash {
+  from { box-shadow: 0 0 0 5px oklch(0.88 0.07 250); }
+  to   { box-shadow: 0 0 0 3px oklch(0.93 0.04 250); }
+}
+.impact-card[data-selected="true"] { animation: impact-flash 700ms ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .impact-card, .impact-card[data-selected="true"] { transition: none; animation: none; }
+}
+.impact-target {
+  display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 500;
+  padding: 2px 8px; border-radius: 5px; background: var(--ripple-bg); color: var(--ripple-tx);
+  margin-bottom: 7px;
+}
+.impact-note { font-family: var(--prose); font-size: 13px; line-height: 1.5; color: var(--ink-prose); margin-bottom: 8px; }
+
+/* ---- the SVG dependency graph (DESIGN.md#defect-graph) --------------
+   Core emits geometry (cx, cy, r, x1..y2, w, h, dashed) and NO color.
+   The gfill/gstroke maps (L492-493) and the label ink (L499) are presentation
+   and live here. The DOM is:
+     svg.structure-graph > g > line.g-edge[data-dashed]
+                         > g > g.g-node[data-group] > (circle.g-dot + text.g-label)
+   The node's group is stated once, on the .g-node wrapper, and handed down to the
+   dot and the label as custom properties — one source of truth per node. */
+.structure-graph {
+  display: block; width: 100%; height: auto; margin: 4px 0 6px;
+  background: var(--input); border: 1px solid var(--line-08); border-radius: 9px;
+}
+.g-edge { stroke: rgba(0,0,0,0.18); stroke-width: 1; fill: none; }
+/* an INDIRECT edge is drawn dashed — 4 of the 9 edges in psdata-23 (L503: `'4 4'`) */
+.g-edge[data-dashed="true"] { stroke-dasharray: 4 4; }
+
+.g-node {
+  --g-fill: oklch(0.9 0.012 80); --g-stroke: rgba(0,0,0,0.22);   /* = gstroke.uses */
+  --g-ink: #7d786f; --g-weight: 400;
+}
+.g-node[data-group="changed"]    { --g-fill: oklch(0.42 0.03 60);  --g-stroke: none;
+                                   --g-ink: #4a463f; --g-weight: 500; }
+.g-node[data-group="downstream"] { --g-fill: oklch(0.9 0.05 250);  --g-stroke: oklch(0.58 0.09 250); }
+.g-node[data-group="uses"]       { --g-fill: oklch(0.9 0.012 80);  --g-stroke: rgba(0,0,0,0.22); }
+.g-node[data-group="tests"]      { --g-fill: oklch(0.92 0.06 150); --g-stroke: oklch(0.58 0.09 150); }
+.g-node[data-group="docs"]       { --g-fill: oklch(0.93 0.06 78);  --g-stroke: oklch(0.62 0.09 78); }
+
+.g-dot { fill: var(--g-fill); stroke: var(--g-stroke); stroke-width: 1; }
+.g-label {
+  font-family: var(--mono); font-size: 8.5px; text-anchor: middle;
+  fill: var(--g-ink); font-weight: var(--g-weight);
+  paint-order: stroke; stroke: var(--input); stroke-width: 2.5px;   /* halo, so labels stay legible */
+}
+
+/* the textual rels list stays below the SVG: CLI parity + accessibility */
+.rel-row  { display: flex; gap: 7px; align-items: baseline; margin-bottom: 7px; font-size: 11.5px; }
+.rel-node { font-family: var(--mono); color: var(--ink-soft); }
+.rel-label { font-size: 10px; color: var(--mute-6); }
+/* X-2: dashed is carried into the text list too, so it is not unrepresentable */
+.rel-row[data-dashed="true"] .rel-label::after { content: " · dashed"; opacity: 0.75; }
+
+/* ======================= R20 · Flags tab ============================ */
+.flag-card {
+  margin-bottom: 13px; padding: 11px 13px; border-radius: 9px;
+  background: oklch(0.95 0.035 150); border: 1px solid oklch(0.86 0.05 150);
+}
+.flag-card[data-kind="under"] { background: oklch(0.96 0.04 80); border-color: oklch(0.88 0.06 80); }
+.flag-card[data-kind="over"]  { background: oklch(0.95 0.04 45); border-color: oklch(0.87 0.06 45); }
+.flag-card[data-kind="risk"]  { background: oklch(0.95 0.04 27); border-color: oklch(0.87 0.06 27); }
+.flag-card-head { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.flag-card .flag-dot { width: 8px; height: 8px; }
+/* label + kind take the flag's own hue; app.js states data-kind on each of them */
+.flag-label { font-size: 12px; font-weight: 600; color: oklch(0.42 0.08 150); }
+.flag-kind {
+  font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: oklch(0.42 0.08 150); opacity: 0.7; margin-left: auto;
+}
+.flag-label[data-kind="under"], .flag-kind[data-kind="under"] { color: oklch(0.46 0.09 70); }
+.flag-label[data-kind="over"],  .flag-kind[data-kind="over"]  { color: oklch(0.44 0.12 42); }
+.flag-label[data-kind="risk"],  .flag-kind[data-kind="risk"]  { color: oklch(0.44 0.13 27); }
+.flag-note { font-family: var(--prose); font-size: 13px; line-height: 1.5; color: var(--ink-prose); }
+
+/* ======================= R21 · Notes tab ============================ */
+.composer {
+  margin-bottom: 16px; padding: 12px;
+  border: 1px solid oklch(0.72 0.09 78); border-radius: 10px; background: oklch(0.97 0.02 78);
+}
+.composer-caption {
+  font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #a8935a; margin-bottom: 7px; word-break: break-word;
+}
+.composer-text {
+  width: 100%; min-height: 74px; padding: 9px 10px;
+  border: 1px solid var(--line-14); border-radius: 7px; background: var(--card);
+  font-family: var(--prose); font-size: 13.5px; line-height: 1.45; color: var(--ink);
+  outline: none; resize: vertical;
+}
+.composer-text:disabled { opacity: 0.6; }         /* while the POST is in flight */
+.composer-actions { display: flex; gap: 7px; margin-top: 8px; }
+.btn-save {
+  padding: 5px 14px; border-radius: 7px; font-size: 12px; border: none;
+  background: oklch(0.55 0.1 78); color: #fff;
+}
+.btn-save:hover { background: oklch(0.5 0.11 78); }
+.btn-cancel {
+  padding: 5px 12px; border-radius: 7px; font-size: 12px;
+  border: 1px solid var(--line-14); background: none; color: var(--mute);
+}
+.composer-idle {
+  margin-bottom: 16px; padding: 12px 13px;
+  border: 1px dashed var(--line-16); border-radius: 10px;
+  font-size: 12px; line-height: 1.5; color: var(--mute-3);
+}
+.composer-error {
+  margin-top: 8px; font-size: 11.5px; line-height: 1.4;
+  font-family: var(--mono); color: oklch(0.44 0.13 27);
+}
+
+.thread-empty { font-family: var(--prose); font-size: 12px; font-style: italic; color: var(--mute-6); }
+.thread-item {
+  margin-bottom: 11px; padding: 10px 12px; border-radius: 9px;
+  background: var(--input); border: 1px solid var(--line-08);
+}
+.thread-head { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+.scope {
+  font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute-2);
+}
+.scope[data-scope="PR"]   { color: oklch(0.5 0.09 250); }
+.scope[data-scope="FILE"] { color: oklch(0.5 0.08 172); }
+.scope[data-scope="HUNK"] { color: oklch(0.55 0.1 78); }
+.thread-target { font-family: var(--mono); font-size: 10px; color: var(--mute-6); }
+.thread-ts     { font-family: var(--mono); font-size: 10px; color: var(--mute-5); }
+.btn-delete { font-size: 10px; color: #c0b0b0; background: none; border: none; margin-left: auto; padding: 0 2px; }
+.btn-delete:hover { color: oklch(0.55 0.14 27); }
+.thread-text { font-family: var(--prose); font-size: 13.5px; line-height: 1.5; color: var(--ink-body); }
+
+/* the notes.jsonl fold gives every note a status {open, acted, dismissed} */
+.thread-item[data-status="acted"]     { border-left: 3px solid oklch(0.58 0.08 150); }
+.thread-item[data-status="dismissed"] { opacity: 0.6; }
+.thread-item[data-status="dismissed"] .thread-text { text-decoration: line-through; text-decoration-color: rgba(0,0,0,0.2); }
+/* an agent RESOLVED this note (`ad note resolve`) — the resolution is shown, not implied */
+.thread-status {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em;
+  margin-bottom: 5px; color: var(--mute-2);
+}
+.thread-status[data-status="acted"]     { color: oklch(0.5 0.08 150); }
+.thread-status[data-status="dismissed"] { color: var(--mute-4); }
+/* a note whose anchor moved: the thread item is outlined in the warning hue */
+.thread-item[data-stale="true"] { border-color: oklch(0.87 0.06 27); }
+
+/* THE RETURN LEG FAILED — a DELETE or a re-read did not reach disk. This must never
+   look like success, so it is stated in the same red as .composer-error. */
+.thread-error {
+  margin-top: 10px; padding: 8px 10px; border-radius: 7px;
+  font-family: var(--mono); font-size: 11.5px; line-height: 1.4;
+  background: oklch(0.95 0.04 27); border: 1px solid oklch(0.87 0.06 27);
+  color: oklch(0.44 0.13 27);
+}
+
+/* ======================= error + empty states ======================= */
+/* #diff-body when view.json itself could not be loaded (app.js main()'s catch) */
+.load-error {
+  padding: 12px 14px; border-radius: 8px;
+  background: oklch(0.95 0.04 27); border: 1px solid oklch(0.87 0.06 27);
+  color: oklch(0.44 0.13 27); font-size: 12.5px; line-height: 1.6;
+}
+.load-error code { font-family: var(--mono); font-size: 11.5px; }
+/* the left rail when the search/repo/flagged predicate matches no PR */
+.rail-empty {
+  font-family: var(--prose); font-size: 12.5px; font-style: italic;
+  color: var(--mute-3); padding: 10px 11px; margin: 0;
+}
+/* one utility: a machine fact inside a sentence of prose (R21's "＋ note") */
+.mono { font-family: var(--mono); }

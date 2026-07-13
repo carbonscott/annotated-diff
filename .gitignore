@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Reviews land here relative to the invoking cwd; only bundles/psdata-23 is tracked,
+# as the reference bundle the skill and CONFORMANCE.md point at.
+.ai/
+
+# `ad build` output
+/view.json
+
+.DS_Store

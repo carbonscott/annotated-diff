@@ -1,0 +1,627 @@
+diff --git a/run_tests.sh b/run_tests.sh
+index fe20219..7e89add 100755
+--- a/run_tests.sh
++++ b/run_tests.sh
+@@ -71,6 +71,7 @@ if [[ ${#TESTS[@]} -eq 0 && "${PSDATA_NO_DEFAULT_TESTS:-}" != "1" ]]; then
+     "$REPO/tests/test_persist_us008.py"
+     "$REPO/tests/test_idx04_invalidation.py"
+     "$REPO/tests/test_batch_us009.py"
++    "$REPO/tests/test_perf01_coalesced_reads.py"
+     "$REPO/tests/test_mem01_bounded_read.py"
+     "$REPO/tests/test_config_us010.py"
+     "$REPO/tests/test_cal02_multistep_config.py"
+diff --git a/src/psdata/index.py b/src/psdata/index.py
+index 4624c80..25b089e 100644
+--- a/src/psdata/index.py
++++ b/src/psdata/index.py
+@@ -952,6 +952,72 @@ def _assemble_stream_dgram(self, stream, chunk_path, offset, size, raw, ts,
+     #: ``max_bytes=None`` disables the guard).
+     DEFAULT_READ_MEM_LIMIT = 2 * 1024 ** 3   # 2 GiB
+ 
++    # -- coalesced-read tunables (PERF-01) --------------------------------
++    # Within one bigdata chunk file the per-(event, stream) dgram reads are
++    # sorted by ascending offset (see :meth:`read_events`) and then MERGED into a
++    # single ``os.pread`` over the covering byte span, sliced back to the exact
++    # per-dgram bytes -- so K contiguous events over S streams cost far fewer than
++    # K x S syscalls (the pre-PERF-01 path issued exactly one ``pread`` per pair,
++    # no merge at all).  Two caps keep the merge bounded and byte-exact:
++    #
++    #   * ``_COALESCE_MAX_GAP`` -- the largest run of *unwanted* bytes (a
++    #     transition dgram, or a hole between non-consecutive events) the merge
++    #     will read-and-discard to bridge two needed dgrams.  A wider hole splits
++    #     the reads, so a SPARSE random batch never reads big holes -- only
++    #     genuinely near-adjacent dgrams (consecutive events in a stream, which
++    #     are contiguous on disk) coalesce.  Bounds wasted I/O per merge.
++    #   * ``_COALESCE_MAX_SPAN`` -- the largest single merged ``pread`` buffer.
++    #     A long contiguous run is split into <=span-sized reads so peak transient
++    #     memory stays O(span) (a constant, on top of MEM-01's per-batch bound on
++    #     the *materialized* event bytes), never O(len(ks)).  A single dgram larger
++    #     than the cap is still read whole (one pread), since a dgram is the
++    #     indivisible unit -- the cap only limits how many are MERGED together.
++    _COALESCE_MAX_GAP = 1 << 16              # 64 KiB of bridgeable gap per merge
++    _COALESCE_MAX_SPAN = 128 * 1024 ** 2     # 128 MiB cap on one merged buffer
++
++    @classmethod
++    def _coalesce_reads(cls, reads):
++        """Group per-dgram reads whose byte ranges are contiguous or near-adjacent
++        into merge groups, each served by ONE ``os.pread``.
++
++        ``reads`` is a list of ``(offset, size, k, stream)`` for a SINGLE chunk
++        file (so all offsets index the same fd), pre-sorted ascending by offset
++        (dgrams within one chunk are disjoint, so offsets are strictly increasing
++        and never overlap).  Yields lists of the input tuples; every tuple in a
++        yielded group has its bytes inside the group's covering span
++        ``[group[0].offset, max(offset+size))`` and the spans of successive groups
++        are disjoint and ascending, so slicing one merged buffer per group
++        reconstructs each dgram's bytes exactly.
++
++        A read is appended to the current group iff the gap from the group's
++        current end to this read's offset is within ``_COALESCE_MAX_GAP`` AND the
++        resulting span stays within ``_COALESCE_MAX_SPAN``; otherwise the group is
++        flushed and a new one begins.  A lone dgram bigger than the span cap forms
++        its own single-read group (read whole, as before)."""
++        group = []
++        g_start = 0
++        g_end = 0
++        for r in reads:
++            off, size = r[0], r[1]
++            if not group:
++                group = [r]
++                g_start = off
++                g_end = off + size
++                continue
++            gap = off - g_end
++            new_end = off + size if off + size > g_end else g_end
++            if (0 <= gap <= cls._COALESCE_MAX_GAP
++                    and (new_end - g_start) <= cls._COALESCE_MAX_SPAN):
++                group.append(r)
++                g_end = new_end
++            else:
++                yield group
++                group = [r]
++                g_start = off
++                g_end = off + size
++        if group:
++            yield group
++
+     def _estimate_read_bytes(self, ks, dedupe=True):
+         """Cheap, index-only upper bound (NO I/O) on the bytes a single
+         all-at-once materialization of ``ks`` will hold: the summed indexed
+@@ -1081,11 +1147,41 @@ def read_events(self, ks, *, max_bytes=DEFAULT_READ_MEM_LIMIT):
+ 
+         for chunk_path in sorted(reads_by_chunk):
+             fd = self._bd_fd(chunk_path)
+-            for offset, size, k, stream in sorted(reads_by_chunk[chunk_path]):
+-                raw = os.pread(fd, size, offset)
+-                services[k] = self._assemble_stream_dgram(
+-                    stream, chunk_path, offset, size, raw,
+-                    self.timestamps[k], seg_indexes[k])
++            reads = sorted(reads_by_chunk[chunk_path])
++            # PERF-01: REAL coalescing.  Merge the ascending per-dgram reads into
++            # runs whose byte ranges are contiguous/near-adjacent, issue ONE
++            # ``os.pread`` over each run's covering span, then slice the returned
++            # buffer back to each dgram's exact bytes.  A merged slice
++            # ``span[off - start : off - start + size]`` is byte-for-byte the same
++            # as ``os.pread(fd, size, off)`` (a plain read of a covering region
++            # and a sub-read of it return identical bytes for a file that is not
++            # mutated during the batch), so the assembled events are byte-
++            # identical to the serial path -- only the syscall COUNT drops.
++            for group in self._coalesce_reads(reads):
++                start = group[0][0]
++                last_off, last_size = group[-1][0], group[-1][1]
++                span = (last_off + last_size) - start
++                merged = os.pread(fd, span, start)
++                if len(merged) != span:
++                    # A short read over the merged span means at least one dgram
++                    # in the group is truncated on disk; surface it per dgram
++                    # (with the offset/size context) exactly as a serial short
++                    # read would, rather than reporting the whole span.
++                    raise RuntimeError(
++                        f"short read at offset {start} of "
++                        f"{os.path.basename(chunk_path)} (coalesced span "
++                        f"{span}, got {len(merged)}) -- a batched dgram is "
++                        f"truncated")
++                view = memoryview(merged)
++                for offset, size, k, stream in group:
++                    local = offset - start
++                    raw = view[local:local + size]
++                    services[k] = self._assemble_stream_dgram(
++                        stream, chunk_path, offset, size, raw,
++                        self.timestamps[k], seg_indexes[k])
++                # release the merged buffer promptly (peak transient O(span))
++                view.release()
++                del merged
+ 
+         built = {
+             k: _s.Event(self.timestamps[k], services[k], self.run_config,
+diff --git a/tests/test_batch_us009.py b/tests/test_batch_us009.py
+index 140c74f..9cae74f 100644
+--- a/tests/test_batch_us009.py
++++ b/tests/test_batch_us009.py
+@@ -18,9 +18,11 @@
+     arrays), for ``ks`` in non-contiguous / shuffled / repeated order;
+   * ``read_stack(ks, 'jungfrau')`` must equal
+     ``np.stack([read_event_at(k).stack('jungfrau') for k in ks])``;
+-  * a coalesced batch must issue exactly ``sum over ks of contributing
+-    streams`` ``os.pread``s -- no extra scan -- and open each chunk file at most
+-    once, mirroring ``test_index_us003.test_random_read_uses_pread_no_scan``.
++  * a coalesced batch must issue STRICTLY FEWER ``os.pread``s than the serial
++    ``sum over ks of contributing streams`` (PERF-01: adjacent per-stream dgrams
++    are merged into one syscall over the covering span), while every indexed
++    dgram is still covered by exactly one issued span -- no extra scan -- and each
++    chunk file is opened at most once.
+ 
+ No psana is required.
+ 
+@@ -226,9 +228,11 @@ def test_read_stack_matches_per_event():
+ # and each chunk file opened at most once
+ # --------------------------------------------------------------------------
+ def test_batch_coalesces_pread_no_scan():
+-    """The whole batch must issue exactly ``sum over ks of contributing
+-    streams`` ``os.pread``s -- the same total as the serial path -- and open
+-    each distinct chunk file at most once (lazy ``_bd_fd`` reuse)."""
++    """The whole batch must issue STRICTLY FEWER ``os.pread``s than the serial
++    ``sum over ks of contributing streams`` (PERF-01: adjacent per-stream dgrams
++    coalesce into one syscall), while every indexed dgram is still covered by
++    exactly one issued span (no stray reads, no scan), and each distinct chunk
++    file is opened at most once (lazy ``_bd_fd`` reuse)."""
+     import psdata
+     from psdata import index as psindex
+ 
+@@ -254,12 +258,12 @@ def test_batch_coalesces_pread_no_scan():
+             expected_chunk_paths.add(path)
+     expected_n = len(expected_pairs)
+ 
+-    preads = []
++    preads = []                      # (fd, off, n) in call order
+     opens = []
+     real_pread, real_open = os.pread, os.open
+ 
+     def spy_pread(fd, n, off):
+-        preads.append((off, n))
++        preads.append((fd, off, n))
+         return real_pread(fd, n, off)
+ 
+     def spy_open(path, *a, **kw):
+@@ -274,11 +278,61 @@ def spy_open(path, *a, **kw):
+     finally:
+         os.pread, os.open = real_pread, real_open
+ 
+-    assert len(preads) == expected_n, (
+-        f"{len(preads)} preads for {len(distinct)} distinct events; expected "
+-        f"{expected_n} (sum of contributing streams) -- extra reads / a scan?")
+-    assert sorted(preads) == sorted(expected_pairs), \
+-        "pread (offset,size) pairs != the indexed pairs (wrong/extra reads)"
++    # Attribute each pread / expected dgram to the chunk file (fd) it belongs to;
++    # offsets restart per chunk file so they are only comparable within one fd.
++    path_to_fd = dict(ridx._bd_fds)          # {chunk_path: fd} opened this batch
++    fd_to_path = {fd: p for p, fd in path_to_fd.items()}
++
++    # PERF-01: the batch now COALESCES adjacent per-stream reads (contiguous /
++    # near-adjacent dgrams merged into ONE pread over the covering span, sliced
++    # back), so it issues STRICTLY FEWER syscalls than the serial K*S path.  Two
++    # of the requested positions -- events 0 and 1 -- are adjacent, and their
++    # per-stream dgrams are contiguous on disk in every stream that carries both,
++    # so at least those merge; the whole batch is therefore < the serial sum.
++    #
++    # [UPDATED for PERF-01.  The pre-fix assertions here were
++    #    assert len(preads) == expected_n                 # 80 for 8 events
++    #    assert sorted(preads) == sorted(expected_pairs)
++    # which ENCODED the no-coalescing behaviour PERF-01 fixes (one pread per
++    # (event, stream), byte ranges never merged).  They are replaced by the
++    # strictly-fewer count PLUS the real coalescing contract below (every indexed
++    # dgram covered by exactly one merged pread span, spans disjoint & ascending
++    # per chunk, no stray reads).  End-to-end byte-exactness of the coalesced
++    # bytes is proven separately by test_read_events_matches_serial.]
++    assert len(preads) < expected_n, (
++        f"{len(preads)} preads for {len(distinct)} distinct events -- expected "
++        f"STRICTLY FEWER than the serial K*S={expected_n} (sum of contributing "
++        f"streams): the batch must COALESCE adjacent per-stream reads (PERF-01), "
++        f"not issue one pread per (event, stream).")
++
++    # Group the issued preads and the expected dgram ranges by chunk file (fd).
++    expected_by_fd = {}
++    for k in distinct:
++        for stream, (path, off, size) in ridx.entries[k].items():
++            expected_by_fd.setdefault(path_to_fd[path], []).append((off, size))
++    issued_by_fd = {}
++    for fd, off, n in preads:
++        issued_by_fd.setdefault(fd, []).append((off, off + n))
++
++    for fd, spans in issued_by_fd.items():
++        base = os.path.basename(fd_to_path[fd])
++        ordered = spans[:]                                  # call order per fd
++        assert ordered == sorted(ordered), \
++            f"{base}: preads not issued in ascending offset order: {ordered}"
++        # merged spans must be disjoint (a dgram is never read twice)
++        for (s0, e0), (s1, e1) in zip(ordered, ordered[1:]):
++            assert e0 <= s1, f"{base}: issued pread spans overlap: {ordered}"
++        # every indexed dgram range is covered by EXACTLY ONE issued span, and
++        # every issued span covers at least one requested dgram (no stray reads).
++        exp = expected_by_fd.get(fd, [])
++        for off, size in exp:
++            covering = [(s, e) for (s, e) in ordered if s <= off and off + size <= e]
++            assert len(covering) == 1, (
++                f"{base}: indexed dgram [{off},{off + size}) covered by "
++                f"{len(covering)} pread spans (want exactly 1): {covering}")
++        for s, e in ordered:
++            assert any(s <= o and o + sz <= e for (o, sz) in exp), \
++                f"{base}: issued pread span [{s},{e}) covers no requested dgram"
+ 
+     # each distinct chunk file opened at most once during the batch.
+     opened_chunks = [p for p in opens if p in expected_chunk_paths]
+@@ -287,16 +341,10 @@ def spy_open(path, *a, **kw):
+     assert set(opened_chunks) <= expected_chunk_paths, \
+         f"opened unexpected files: {set(opened_chunks) - expected_chunk_paths}"
+ 
+-    # ascending-offset-per-chunk: with a single chunk file here, the issued
+-    # offsets must be non-decreasing (the coalescing contract).
+-    if len(expected_chunk_paths) == 1:
+-        offs = [off for (off, _n) in preads]
+-        assert offs == sorted(offs), \
+-            f"preads not issued in ascending offset order: {offs}"
+-
+     ridx.close()
+-    print(f"[ok] batch of {len(KS)} ks ({len(distinct)} distinct) issued "
+-          f"{len(preads)} preads (== sum of contributing streams), no scan, "
++    print(f"[ok] batch of {len(KS)} ks ({len(distinct)} distinct) COALESCED the "
++          f"serial K*S={expected_n} reads into {len(preads)} preads "
++          f"(< K*S; PERF-01), every indexed dgram covered by exactly one span, "
+           f"{len(set(opened_chunks))} chunk file(s) opened once, ascending offset")
+ 
+ 
+diff --git a/tests/test_perf01_coalesced_reads.py b/tests/test_perf01_coalesced_reads.py
+new file mode 100644
+index 0000000..63ac037
+--- /dev/null
++++ b/tests/test_perf01_coalesced_reads.py
+@@ -0,0 +1,349 @@
++#!/usr/bin/env python3
++"""PERF-01 -- the batch read must REALLY coalesce its ``pread`` syscalls.
++
++Bug (from the project bug matrix):
++
++    PERF-01 -- the "coalesced batch read" issues exactly as many syscalls as the
++    serial path -- no merge, no ``readv``, no ``preadv``.  The pre-fix
++    ``RunIndex.read_events`` sorts the per-(event, stream) reads by ascending
++    offset and reuses fds, but then issues ONE ``os.pread`` per (event, stream):
++    K events over S streams cost K x S syscalls, the SAME total as reading each
++    event serially.  The headline "coalesced batch read" does not coalesce.
++
++The fix merges, within each bigdata chunk file, the reads whose byte ranges are
++contiguous / near-adjacent into a SINGLE ``os.pread`` over the covering span,
++then slices that buffer back to each dgram's exact bytes.  So K CONTIGUOUS events
++(consecutive events in a stream are contiguous on disk) over S streams cost far
++FEWER than K x S syscalls, while every returned dgram is byte-for-byte identical
++to the per-``pread`` serial read.
++
++This suite is the pre-fix/post-fix discriminator and is **fully self-contained**:
++stdlib + numpy only, NO psana, NO SLAC data.  It builds the index's data
++structures directly (as ``tests/test_mem01_bounded_read.py`` and
++``tests/test_index_format_idx02.py`` do) over a REAL temp file holding several
++contiguous fixed-size "dgrams" of random bytes, stubs only the per-dgram
++*assembly* step so no valid xtc2 structure is needed (the stub records the raw
++bytes handed to it), and spies on ``os.pread`` / ``os.preadv`` to COUNT syscalls
++and compare bytes.  It contains NO part of the fix -- it drives only the public
++``read_events`` / ``read_event_at`` and never mentions the merge internals.
++
++Discriminator (parent SHA d5ca72e6977c4560fcd7ea8a6db3f597fa647a9a):
++
++  * PARENT ``read_events`` issues one ``os.pread`` per (event, stream) -> the
++    batch total is exactly K x S, the same as the serial path.  Assertion (a)
++    "strictly fewer than K x S" FAILS -> the test exits nonzero.
++  * FIX merges the contiguous per-stream reads -> the batch issues far fewer
++    syscalls than K x S while returning byte-identical dgrams -> all pass.
++
++Run (numpy only; no psana needed):
++    python3 tests/test_perf01_coalesced_reads.py
++"""
++
++import os
++import sys
++import tempfile
++
++import numpy as np  # noqa: F401  (the index constructs numpy dtypes on its paths)
++
++# --- locate the package (parent of this tests dir), robust to cwd -----------
++_HERE = os.path.dirname(os.path.abspath(__file__))
++_SRC = os.path.join(os.path.dirname(_HERE), "src")   # .../<repo>/src (holds psdata/)
++if _SRC not in sys.path:
++    sys.path.insert(0, _SRC)
++
++import psdata.index as IX
++import psdata.stream as ST
++
++
++# ==========================================================================
++# Synthetic reader -- a REAL temp file per stream, NO xtc2 structure needed.
++# ==========================================================================
++class _StubRunConfig:
++    """Enough of a RunConfig for RunIndex construction + Event(...) (which only
++    stores its args).  No detectors, so no assembly/pulseId work is triggered."""
++    stream_files = {}
++    raw_tables = {}
++
++
++def _write_stream_file(path, k_count, size, gap, rng):
++    """Write ``k_count`` dgrams of ``size`` random bytes each, separated by
++    ``gap`` bytes of DISTINCT filler.  Returns ``{k: dgram_bytes}`` and the byte
++    offset of each dgram.  The filler differs from every dgram, so a coalesced
++    read that mistakenly returned gap bytes for a dgram would be caught."""
++    stride = size + gap
++    dgrams = {}
++    offs = {}
++    blob = bytearray()
++    for k in range(k_count):
++        payload = rng.bytes(size)
++        dgrams[k] = bytes(payload)
++        offs[k] = k * stride
++        blob += payload
++        if gap:
++            blob += b"\xee" * gap        # filler that appears in NO dgram
++    with open(path, "wb") as fh:
++        fh.write(blob)
++    return dgrams, offs
++
++
++def _build_reader(tmpdir, n_streams, k_count, size, gap, capture):
++    """Build a :class:`RunIndex` whose ``entries`` point into one real file per
++    stream (each with ``k_count`` fixed-size dgrams laid out ``size``+``gap``
++    apart).  ``_assemble_stream_dgram`` is stubbed to RECORD the exact bytes it
++    is handed (keyed by ``(k, stream)``) into ``capture`` and return a service,
++    so the read paths run byte-observably with no valid xtc2 payload.
++
++    Returns ``(ridx, ground)`` where ``ground[(k, stream)]`` is the true dgram
++    bytes on disk (the definition of what a per-dgram ``pread`` must return)."""
++    rng = np.random.default_rng(1234)
++    ground = {}
++    per_stream_off = {}
++    for s in range(n_streams):
++        path = os.path.join(tmpdir, "fake-s%03d-c000.xtc2" % s)
++        dgrams, offs = _write_stream_file(path, k_count, size, gap, rng)
++        per_stream_off[s] = (path, offs)
++        for k in range(k_count):
++            ground[(k, s)] = dgrams[k]
++
++    ridx = IX.RunIndex(_StubRunConfig())
++    ridx.timestamps = list(range(k_count))
++    ridx.entries = [
++        {s: (per_stream_off[s][0], per_stream_off[s][1][k], size)
++         for s in range(n_streams)}
++        for k in range(k_count)
++    ]
++
++    def _capturing_assemble(stream, chunk_path, offset, size_, raw, ts, seg_index):
++        # snapshot the bytes actually handed to assembly for this (k, stream)
++        k = int(ts)                      # timestamps are 0..k_count-1 here
++        assert len(raw) == size_, (
++            "assembly got %d bytes, indexed size is %d" % (len(raw), size_))
++        capture[(k, stream)] = bytes(raw)
++        return ST.SERVICE_L1ACCEPT
++
++    ridx._assemble_stream_dgram = _capturing_assemble
++    return ridx, ground
++
++
++# ==========================================================================
++# os.pread / os.preadv syscall spy
++# ==========================================================================
++class _SyscallSpy:
++    """Count and delegate ``os.pread`` / ``os.preadv`` while installed."""
++
++    def __init__(self):
++        self.pread_calls = 0
++        self.preadv_calls = 0
++        self.bytes_read = 0
++        self._real_pread = os.pread
++        self._real_preadv = getattr(os, "preadv", None)
++
++    def total(self):
++        return self.pread_calls + self.preadv_calls
++
++    def __enter__(self):
++        def spy_pread(fd, n, off):
++            self.pread_calls += 1
++            buf = self._real_pread(fd, n, off)
++            self.bytes_read += len(buf)
++            return buf
++        os.pread = spy_pread
++        if self._real_preadv is not None:
++            def spy_preadv(fd, buffers, off, *a, **kw):
++                self.preadv_calls += 1
++                n = self._real_preadv(fd, buffers, off, *a, **kw)
++                self.bytes_read += n
++                return n
++            os.preadv = spy_preadv
++        return self
++
++    def __exit__(self, *exc):
++        os.pread = self._real_pread
++        if self._real_preadv is not None:
++            os.preadv = self._real_preadv
++
++
++# ==========================================================================
++# 1. THE discriminator: a contiguous batch coalesces (fewer syscalls) AND
++#    stays byte-identical to the per-dgram serial read.
++# ==========================================================================
++def test_batch_coalesces_and_is_byte_identical():
++    S = 5                       # streams (contributing per event)
++    K = 8                       # events
++    SIZE = 1024                 # bytes per dgram
++    serial_expected = K * S     # the pre-PERF-01 syscall total
++
++    with tempfile.TemporaryDirectory() as tmp:
++        cap_batch = {}
++        ridx, ground = _build_reader(tmp, S, K, SIZE, gap=0, capture=cap_batch)
++
++        # --- batch read: count the syscalls it issues -------------------
++        ks = list(range(K))
++        with _SyscallSpy() as spy_b:
++            events = ridx.read_events(ks)
++        assert len(events) == K, "read_events returned %d for %d ks" % (
++            len(events), K)
++        batch_syscalls = spy_b.total()
++
++        # --- serial oracle: one pread per (event, stream) = K x S -------
++        cap_serial = {}
++        ridx._assemble_stream_dgram = _rebind_capture(ridx, cap_serial)
++        with _SyscallSpy() as spy_s:
++            for k in ks:
++                ridx.read_event_at(k)
++        serial_syscalls = spy_s.total()
++
++    # The serial path is the K x S reference (unchanged by the fix): this anchors
++    # what "K x S" means for THIS reader, so assertion (a) is not a bare literal.
++    assert serial_syscalls == serial_expected, (
++        "serial read issued %d syscalls, expected K*S=%d -- the per-dgram "
++        "reference is off" % (serial_syscalls, serial_expected))
++
++    # (a) REAL coalescing: the batch issues STRICTLY FEWER syscalls than the
++    #     serial K x S.  The pre-PERF-01 batch issues exactly K x S -> FAILS here.
++    assert batch_syscalls < serial_expected, (
++        "PERF-01 not fixed: the batch issued %d syscalls for %d contiguous "
++        "events x %d streams -- the SAME as the serial K*S=%d path (no merge, "
++        "no coalescing)." % (batch_syscalls, K, S, serial_expected))
++
++    # (b) byte-exactness: every dgram the batch handed to assembly is identical
++    #     to the serial (per-dgram read_event_at) bytes AND to the true on-disk
++    #     bytes.  Fewer syscalls must not change a single byte.
++    assert set(cap_batch) == set(ground) == set(cap_serial), \
++        "captured (k, stream) coverage differs between batch/serial/ground"
++    for key in ground:
++        assert cap_batch[key] == ground[key], (
++            "coalesced read returned WRONG bytes for %r (byte-exactness "
++            "violated)" % (key,))
++        assert cap_serial[key] == ground[key], \
++            "serial read returned wrong bytes for %r" % (key,)
++        assert cap_batch[key] == cap_serial[key], \
++            "batch bytes != serial bytes for %r" % (key,)
++
++    print("[ok] contiguous batch: %d events x %d streams coalesced %d serial "
++          "syscalls -> %d (%.1fx fewer), byte-identical to per-dgram reads"
++          % (K, S, serial_expected, batch_syscalls,
++             serial_expected / max(batch_syscalls, 1)))
++
++
++def _rebind_capture(ridx, capture):
++    """A fresh capturing assembler bound to ``capture`` (reused for the serial
++    oracle so it observes the same per-dgram bytes the batch did)."""
++    def _cap(stream, chunk_path, offset, size_, raw, ts, seg_index):
++        capture[(int(ts), stream)] = bytes(raw)
++        return ST.SERVICE_L1ACCEPT
++    return _cap
++
++
++# ==========================================================================
++# 2. near-adjacent (small transition-like gap) reads still merge, and the
++#    discarded gap bytes NEVER leak into a returned dgram.
++# ==========================================================================
++def test_small_gap_merges_and_excludes_gap_bytes():
++    S = 2
++    K = 6
++    SIZE = 2048
++    GAP = 4096                  # < RunIndex._COALESCE_MAX_GAP (bridged, discarded)
++    serial_expected = K * S
++    assert GAP <= IX.RunIndex._COALESCE_MAX_GAP, "gap must be bridgeable"
++
++    with tempfile.TemporaryDirectory() as tmp:
++        cap = {}
++        ridx, ground = _build_reader(tmp, S, K, SIZE, gap=GAP, capture=cap)
++        with _SyscallSpy() as spy:
++            ridx.read_events(list(range(K)))
++        merged_syscalls = spy.total()
++
++    # a small gap between consecutive dgrams is bridged -> still fewer than K x S
++    assert merged_syscalls < serial_expected, (
++        "small-gap batch did not coalesce: %d syscalls == K*S=%d"
++        % (merged_syscalls, serial_expected))
++    # and the bridged (0xEE) filler must NOT appear in any returned dgram
++    for key, dg in ground.items():
++        assert cap[key] == dg, "gap bytes leaked into dgram %r" % (key,)
++        assert b"\xee" * GAP not in cap[key], \
++            "filler leaked into returned dgram %r" % (key,)
++    print("[ok] near-adjacent reads (gap=%d B) merge to %d syscalls (< K*S=%d); "
++          "bridged gap bytes excluded from every returned dgram"
++          % (GAP, merged_syscalls, serial_expected))
++
++
++# ==========================================================================
++# 3. a WIDE gap (a sparse random batch) is NOT over-merged: reads separated by
++#    more than the gap threshold stay separate, so a sparse batch never reads a
++#    big hole.  (Guards against a naive "merge everything in the file" fix.)
++# ==========================================================================
++def test_wide_gap_is_not_over_merged():
++    S = 1
++    SIZE = 512
++    # two dgrams separated by a hole far larger than the gap threshold.
++    hole = IX.RunIndex._COALESCE_MAX_GAP * 4
++    with tempfile.TemporaryDirectory() as tmp:
++        path = os.path.join(tmp, "fake-s000-c000.xtc2")
++        rng = np.random.default_rng(7)
++        d0, d1 = rng.bytes(SIZE), rng.bytes(SIZE)
++        with open(path, "wb") as fh:
++            fh.write(d0)
++            fh.write(b"\x00" * hole)
++            fh.write(d1)
++        off1 = SIZE + hole
++
++        cap = {}
++        ridx = IX.RunIndex(_StubRunConfig())
++        ridx.timestamps = [0, 1]
++        ridx.entries = [{0: (path, 0, SIZE)}, {0: (path, off1, SIZE)}]
++        ridx._assemble_stream_dgram = _rebind_capture(ridx, cap)
++
++        with _SyscallSpy() as spy:
++            ridx.read_events([0, 1])
++        far_syscalls = spy.total()
++
++    # two far-apart dgrams must NOT be merged across the big hole (that would
++    # read ~4x the gap threshold of useless bytes) -> still 2 separate reads.
++    assert far_syscalls == 2, (
++        "a wide %d B hole was bridged (%d syscalls) -- a sparse batch must not "
++        "read big holes" % (hole, far_syscalls))
++    assert cap[(0, 0)] == d0 and cap[(1, 0)] == d1, "wide-gap bytes wrong"
++    print("[ok] wide gap (%d B) NOT over-merged: 2 far dgrams stay 2 reads, "
++          "byte-exact" % hole)
++
++
++# ==========================================================================
++# 4. coalescing survives round-trips through read_stack / iter_events (the
++#    public batch surfaces all route through read_events).
++# ==========================================================================
++def test_coalescing_applies_through_iter_events():
++    S = 3
++    K = 9
++    SIZE = 700
++    with tempfile.TemporaryDirectory() as tmp:
++        cap = {}
++        ridx, ground = _build_reader(tmp, S, K, SIZE, gap=0, capture=cap)
++        with _SyscallSpy() as spy:
++            batches = list(ridx.iter_events(range(K), batch_size=K))
++        total = sum(len(b) for b in batches)
++        syscalls = spy.total()
++    assert total == K, "iter_events streamed %d events, expected %d" % (total, K)
++    # one batch of all K contiguous events -> coalesced well under K x S
++    assert syscalls < K * S, (
++        "iter_events (one full batch) did not coalesce: %d syscalls == K*S=%d"
++        % (syscalls, K * S))
++    for key, dg in ground.items():
++        assert cap[key] == dg, "iter_events byte mismatch at %r" % (key,)
++    print("[ok] iter_events routes through the coalesced read_events: %d "
++          "syscalls for K*S=%d, byte-identical" % (syscalls, K * S))
++
++
++def main():
++    print("=" * 72)
++    print("PERF-01: batch read must REALLY coalesce its pread syscalls")
++    print("=" * 72)
++    test_batch_coalesces_and_is_byte_identical()
++    test_small_gap_merges_and_excludes_gap_bytes()
++    test_wide_gap_is_not_over_merged()
++    test_coalescing_applies_through_iter_events()
++    print("\nALL PERF-01 TESTS PASSED")
++
++
++if __name__ == "__main__":
++    main()
